@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · Cảnh báo sớm sinh viên</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <section class="auth-hero">
+    <div>
+      <div class="brand" style="margin-bottom:36px">
+        <div class="brand-mark">EW</div>
+        <div class="brand-text"><b style="color:#fff">Cảnh báo sớm</b><span style="color:#7c8aa5">Early Warning System</span></div>
+      </div>
+      <h1>Phát hiện sớm sinh viên<br>có nguy cơ bỏ học</h1>
+      <p>Phân tích dữ liệu học tập và tương tác học liệu để cảnh báo từ tuần 4, giải thích yếu tố rủi ro và gợi ý can thiệp cho cố vấn học tập.</p>
+      <div class="auth-points">
+        <div><span class="ico">1</span> Điểm rủi ro theo từng tuần, không chờ đến cuối kỳ</div>
+        <div><span class="ico">2</span> Giải thích yếu tố rủi ro bằng ngôn ngữ của cố vấn</div>
+        <div><span class="ico">3</span> Theo dõi hiệu quả can thiệp, không gán nhãn sinh viên</div>
+      </div>
+    </div>
+    <p class="small" style="color:#64748b;margin:0">Dữ liệu trong bản demo là dữ liệu mô phỏng, không phải sinh viên thật.</p>
+  </section>
+
+  <section class="auth-form">
+    <div class="auth-card">
+      <h2>Đăng nhập</h2>
+      <p class="sub">Dùng tài khoản được cấp bởi nhà trường.</p>
+
+      {% if error %}
+      <div class="note danger mb-2">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/login" autocomplete="on">
+        <div class="field">
+          <label for="email">Email công vụ</label>
+          <input class="input" id="email" name="email" type="email" placeholder="coVan01@univ.edu.vn" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <input class="input" id="password" name="password" type="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Đăng nhập</button>
+      </form>
+
+      <div class="card mt-3" style="background:#fbfcfe">
+        <div class="card-body small">
+          <b style="display:block;margin-bottom:6px">Tài khoản demo</b>
+          <div class="mono tiny" style="line-height:1.9">
+            admin@univ.edu.vn · Demo@12345<br>
+            coVan01@univ.edu.vn · Demo@12345<br>
+            giangVien01@univ.edu.vn · Demo@12345
+          </div>
+        </div>
+      </div>
+      <p class="tiny muted mt-2">Phiên đăng nhập hết hạn sau 8 giờ. Mọi lần truy cập hồ sơ sinh viên đều được ghi nhật ký.</p>
+    </div>
+  </section>
+</div>
+</body>
+</html>

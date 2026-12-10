@@ -1,0 +1,20 @@
+# Render blueprint: chạy 1 lệnh là có URL public.
+# 1. Đẩy code lên GitHub
+# 2. Render -> New -> Blueprint -> chọn repo này
+services:
+  - type: web
+    name: early-warning
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/bootstrap.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CURRENT_TERM
+        value: HK1-2025
+      - key: OPENAI_API_KEY
+        sync: false

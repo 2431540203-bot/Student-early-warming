@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Hiệu quả can thiệp</h1>
+  <p>So sánh diễn biến điểm rủi ro giữa nhóm được can thiệp và nhóm có cùng mức rủi ro nhưng chưa được can thiệp.</p>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Nhóm được can thiệp</h2><span class="tag">{{ e.intervened.n }} sinh viên</span></div>
+    <div class="card-body">
+      <div class="kpi-strip">
+        <div><div class="k">Rủi ro TB tuần {{ e.cutoff_a }}</div><div class="v">{{ (e.intervened.mean_a * 100)|round|int }}%</div></div>
+        <div><div class="k">Rủi ro TB tuần {{ e.cutoff_b }}</div><div class="v">{{ (e.intervened.mean_b * 100)|round|int }}%</div></div>
+        <div><div class="k">Thay đổi</div>
+          <div class="v" style="color: {{ 'var(--low)' if e.intervened.delta < 0 else 'var(--high)' }}">{{ '%+.0f'|format(e.intervened.delta * 100) }} điểm %</div>
+        </div>
+        <div><div class="k">Giảm rõ rệt</div><div class="v">{{ e.intervened.improved }}/{{ e.intervened.n }}</div></div>
+      </div>
+      <div class="meter meter-lg mt-2 {{ 'meter-low' if e.intervened.delta < 0 else 'meter-high' }}">
+        <i style="width: {{ (e.intervened.mean_b * 100)|round|int }}%"></i>
+      </div>
+      <div class="tiny muted mt-1">Thanh thể hiện mức rủi ro trung bình ở tuần {{ e.cutoff_b }}.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Nhóm so sánh (không can thiệp)</h2><span class="tag">{{ e.comparison.n }} sinh viên</span></div>
+    <div class="card-body">
+      <div class="kpi-strip">
+        <div><div class="k">Rủi ro TB tuần {{ e.cutoff_a }}</div><div class="v">{{ (e.comparison.mean_a * 100)|round|int }}%</div></div>
+        <div><div class="k">Rủi ro TB tuần {{ e.cutoff_b }}</div><div class="v">{{ (e.comparison.mean_b * 100)|round|int }}%</div></div>
+        <div><div class="k">Thay đổi</div>
+          <div class="v" style="color: {{ 'var(--low)' if e.comparison.delta < 0 else 'var(--high)' }}">{{ '%+.0f'|format(e.comparison.delta * 100) }} điểm %</div>
+        </div>
+        <div><div class="k">Giảm rõ rệt</div><div class="v">{{ e.comparison.improved }}/{{ e.comparison.n }}</div></div>
+      </div>
+      <div class="meter meter-lg mt-2 meter-medium"><i style="width: {{ (e.comparison.mean_b * 100)|round|int }}%"></i></div>
+      <div class="tiny muted mt-1">Chỉ gồm sinh viên có rủi ro tuần {{ e.cutoff_a }} từ 35% trở lên.</div>
+    </div>
+  </div>
+</div>
+
+{% set gap = (e.comparison.delta - e.intervened.delta) * 100 %}
+<div class="card card-pad mt-2">
+  <div class="spread">
+    <div>
+      <div class="stat-label">Chênh lệch hiệu quả</div>
+      <div style="font-size:26px;font-weight:700;letter-spacing:-.02em">
+        {{ '%+.0f'|format(gap) }} điểm %
+        <span class="small muted" style="font-weight:500">so với nhóm không được can thiệp</span>
+      </div>
+    </div>
+    <span class="badge {{ 'badge-low' if gap > 0 else 'badge-neutral' }}">{{ 'Tín hiệu tích cực' if gap > 0 else 'Chưa thấy khác biệt' }}</span>
+  </div>
+  <div class="note warn small mt-2" style="margin-bottom:0">{{ e.caveat }}</div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h2>Can thiệp theo hình thức</h2></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Hình thức</th><th>Đã hoàn tất</th></tr></thead>
+        <tbody>
+          {% for k in e.by_kind %}
+          <tr>
+            <td class="small">{{ INTERVENTION_KINDS.get(k.kind, k.kind) }}</td>
+            <td class="mono small">{{ k.n }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="2"><div class="empty">Chưa có can thiệp nào hoàn tất.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Cách đọc trang này</h2></div>
+    <div class="card-body">
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.95">
+        <li>Điểm rủi ro trung bình <b>giảm</b> ở nhóm được can thiệp nhiều hơn nhóm so sánh = tín hiệu tốt, nhưng chưa đủ để kết luận nhân quả.</li>
+        <li>Nhóm được can thiệp có thể vốn đã khác biệt (được chọn vì rủi ro cao hơn, hoặc vì có cố vấn quan tâm hơn).</li>
+        <li>Muốn kết luận chắc chắn: phân nhóm ngẫu nhiên để can thiệp, so sánh với nhóm đối chứng — đó là bước tiếp theo của dự án.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

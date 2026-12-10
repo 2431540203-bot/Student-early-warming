@@ -1,0 +1,18 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.rulers": [110],
+  "python.defaultInterpreterPath": "python",
+  "python.analysis.extraPaths": ["."],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.terminal.activateEnvironment": true,
+  "files.associations": { "*.html": "jinja-html" },
+  "emmet.includeLanguages": { "jinja-html": "html" },
+  "[python]": { "editor.formatOnSave": false },
+  "search.exclude": {
+    "**/db": true,
+    "**/artifacts": true,
+    "**/shots": true,
+    "**/__pycache__": true
+  }
+}

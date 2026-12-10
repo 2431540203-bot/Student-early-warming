@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Dữ liệu sinh ra khi chạy
+db/
+artifacts/
+shots/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Bí mật
+.env
+.env.local
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json.bak

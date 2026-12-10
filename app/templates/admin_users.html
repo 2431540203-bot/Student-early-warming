@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Người dùng &amp; phân quyền</h1>
+  <p>Quản lý tài khoản cố vấn, giảng viên và quản trị. Cố vấn chỉ thấy sinh viên được gán cho mình.</p>
+</div>
+
+{% if msg == 'created' %}<div class="note ok mb-2">Đã tạo tài khoản mới.</div>{% endif %}
+{% if msg == 'exists' %}<div class="note danger mb-2">Email này đã tồn tại.</div>{% endif %}
+{% if msg == 'invalid' %}<div class="note danger mb-2">Dữ liệu không hợp lệ: cần email đúng định dạng, họ tên và mật khẩu tối thiểu 8 ký tự.</div>{% endif %}
+{% if msg == 'toggled' %}<div class="note ok mb-2">Đã cập nhật trạng thái tài khoản.</div>{% endif %}
+{% if msg == 'self' %}<div class="note warn mb-2">Không thể tự khoá tài khoản đang đăng nhập.</div>{% endif %}
+
+<div class="grid grid-1-2">
+  <div class="card">
+    <div class="card-head"><h2>Tạo tài khoản</h2></div>
+    <div class="card-body">
+      <form method="post" action="/admin/users">
+        <div class="field">
+          <label for="full_name">Họ tên</label>
+          <input class="input" id="full_name" name="full_name" required placeholder="Nguyễn Thu Hà">
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" id="email" name="email" type="email" required placeholder="coVan07@univ.edu.vn">
+        </div>
+        <div class="field">
+          <label for="role">Vai trò</label>
+          <select class="input" id="role" name="role">
+            <option value="advisor">Cố vấn học tập</option>
+            <option value="faculty">Giảng viên</option>
+            <option value="admin">Quản trị viên</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu tạm thời</label>
+          <input class="input" id="password" name="password" type="text" required minlength="8" placeholder="Tối thiểu 8 ký tự">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Tạo tài khoản</button>
+      </form>
+      <p class="tiny muted mt-2" style="margin-bottom:0">Mật khẩu được băm bằng PBKDF2-SHA256, không lưu dạng thô.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Danh sách tài khoản</h2><span class="small muted">{{ users|length }} tài khoản</span></div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="who-cell"><b>{{ u.full_name }}</b><span>Tạo {{ u.created_at|date('%d/%m/%Y') }}</span></td>
+            <td class="small mono">{{ u.email }}</td>
+            <td>
+              <span class="badge {{ {'admin':'badge-brand','advisor':'badge-neutral','faculty':'badge-neutral'}[u.role] }}">
+                {{ {'admin':'Quản trị','advisor':'Cố vấn','faculty':'Giảng viên'}[u.role] }}
+              </span>
+            </td>
+            <td>
+              {% if u.is_active %}<span class="badge badge-low">Đang hoạt động</span>
+              {% else %}<span class="badge badge-high">Đã khoá</span>{% endif %}
+            </td>
+            <td class="right">
+              {% if u.id != user.id %}
+              <form method="post" action="/admin/users/{{ u.id }}/toggle">
+                <button class="btn btn-sm {{ 'btn-danger' if u.is_active else '' }}" type="submit">{{ 'Khoá' if u.is_active else 'Mở khoá' }}</button>
+              </form>
+              {% else %}
+              <span class="tiny muted">Bạn</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="note mt-2 small">
+  Phân quyền được kiểm tra ở tầng truy vấn (SQL), không chỉ ẩn nút trên giao diện. Một cố vấn không thể xem hồ sơ sinh viên ngoài danh sách được gán, kể cả khi gõ thẳng URL.
+</div>
+{% endblock %}

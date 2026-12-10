@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head spread">
+  <div>
+    <h1>Tổng quan cảnh báo</h1>
+    <p>Phạm vi bạn được xem: {{ 'toàn trường' if user.role == 'admin' else ('sinh viên do bạn phụ trách' if user.role == 'advisor' else 'sinh viên trong các môn bạn dạy') }}.</p>
+  </div>
+  {% if not empty %}
+  <div class="tabs">
+    {% for c in cutoffs %}
+    <a href="/?cutoff={{ c }}" class="{{ 'active' if c == cutoff else '' }}">Tuần {{ c }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if empty %}
+<div class="card card-pad">
+  <div class="empty">
+    <b>Chưa có điểm rủi ro</b>
+    Chạy hai lệnh sau để sinh dữ liệu và chấm điểm lần đầu:
+    <div class="mono small mt-2">python scripts/seed.py<br>python -m ml.train</div>
+  </div>
+</div>
+{% else %}
+
+<div class="grid grid-4">
+  <div class="card stat"><span class="bar-edge edge-brand"></span>
+    <div class="card-body">
+      <div class="stat-label">Sinh viên trong phạm vi</div>
+      <div class="stat-value">{{ data.total_students }}</div>
+      <div class="stat-hint">Kỳ {{ CURRENT_TERM }}</div>
+    </div>
+  </div>
+  <div class="card stat"><span class="bar-edge edge-high"></span>
+    <div class="card-body">
+      <div class="stat-label">Nguy cơ cao</div>
+      <div class="stat-value">{{ data.by_band.high }} <small>/ {{ data.total_students }}</small></div>
+      <div class="stat-hint">{{ (data.by_band.high / data.total_students)|pct if data.total_students else '0%' }} — cần liên hệ trong tuần</div>
+    </div>
+  </div>
+  <div class="card stat"><span class="bar-edge edge-medium"></span>
+    <div class="card-body">
+      <div class="stat-label">Cần theo dõi</div>
+      <div class="stat-value">{{ data.by_band.medium }} <small>/ {{ data.total_students }}</small></div>
+      <div class="stat-hint">{{ (data.by_band.medium / data.total_students)|pct if data.total_students else '0%' }} — rà soát 2 tuần/lần</div>
+    </div>
+  </div>
+  <div class="card stat"><span class="bar-edge edge-low"></span>
+    <div class="card-body">
+      <div class="stat-label">Can thiệp đang mở</div>
+      <div class="stat-value">{{ data.open_interventions }}</div>
+      <div class="stat-hint">{{ data.done_interventions }} can thiệp đã hoàn tất</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2-1 mt-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>Ưu tiên xử lý tuần này</h2>
+      <a class="btn btn-sm" href="/students?cutoff={{ cutoff }}">Xem toàn bộ danh sách</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Sinh viên</th>
+            <th>Ngành</th>
+            <th style="width:150px">Điểm rủi ro</th>
+            <th>Yếu tố chính</th>
+            <th>Mức</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in data.top_students %}
+          <tr class="clickable" onclick="location.href='/students/{{ r.student.id }}?cutoff={{ cutoff }}'">
+            <td class="who-cell">
+              <b>{{ r.student.full_name }}</b>
+              <span>{{ r.student.code }} · {{ r.student.cohort }}</span>
+            </td>
+            <td class="small muted">{{ r.student.major }}</td>
+            <td>
+              <div class="score-cell">
+                <span class="score-num">{{ (r.score.score * 100)|round|int }}%</span>
+                <div class="meter meter-{{ r.score.band }}"><i style="width: {{ (r.score.score * 100)|round|int }}%"></i></div>
+              </div>
+            </td>
+            <td class="small">{{ r.drivers[0].text if r.drivers else '—' }}</td>
+            <td><span class="badge badge-{{ r.score.band }}"><span class="dot"></span>{{ BAND_LABEL[r.score.band] }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5"><div class="empty">Không có sinh viên nào trong phạm vi của bạn.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Phân bố mức rủi ro</h2><span class="tag">Tuần {{ cutoff }}</span></div>
+    <div class="card-body">
+      {% set total = data.total_students or 1 %}
+      <div class="stack">
+        <i style="width: {{ (data.by_band.high / total * 100)|round(2) }}%; background: #dc2626"></i>
+        <i style="width: {{ (data.by_band.medium / total * 100)|round(2) }}%; background: #d97706"></i>
+        <i style="width: {{ (data.by_band.low / total * 100)|round(2) }}%; background: #059669"></i>
+      </div>
+      <div class="legend">
+        <div><span class="swatch" style="background:#dc2626"></span> Nguy cơ cao <b>{{ data.by_band.high }}</b><span class="pct">{{ (data.by_band.high / total)|pct }}</span></div>
+        <div><span class="swatch" style="background:#d97706"></span> Cần theo dõi <b>{{ data.by_band.medium }}</b><span class="pct">{{ (data.by_band.medium / total)|pct }}</span></div>
+        <div><span class="swatch" style="background:#059669"></span> Ổn định <b>{{ data.by_band.low }}</b><span class="pct">{{ (data.by_band.low / total)|pct }}</span></div>
+      </div>
+
+      <div class="mt-3">
+        <div class="stat-label mb-1">Số sinh viên nguy cơ cao qua các mốc</div>
+        <div class="bars">
+          {% set tmax = (data.trend|map(attribute='high')|max) or 1 %}
+          {% for t in data.trend %}
+          <div class="bar-row">
+            <span>Tuần {{ t.cutoff }}</span>
+            <div class="track"><i style="width: {{ (t.high / tmax * 100)|round|int }}%; background: linear-gradient(90deg,#a5b4fc,#4f46e5)"></i></div>
+            <span class="num">{{ t.high }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="tiny muted mt-2">Số ca nguy cơ cao tăng dần theo tuần vì mô hình có thêm dữ liệu, không phải vì tình hình xấu đi.</p>
+
+        <div class="mt-3" style="border-top:1px solid var(--line-2); padding-top:14px">
+          <div class="stat-label mb-1">Ngưỡng phân mức đang dùng</div>
+          <div class="small muted">Nguy cơ cao ≥ 65% · Cần theo dõi 35–65% · Ổn định &lt; 35%.</div>
+          <div class="small muted mt-1">Ngưỡng được hiệu chỉnh theo năng lực thực tế của bộ phận cố vấn, không cố định vĩnh viễn.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h2>Cách đọc dashboard này</h2></div>
+    <div class="card-body">
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.95">
+        <li><b>Điểm rủi ro</b> là ước lượng xác suất thuộc nhóm không tiếp tục học kỳ sau — không phải bản án.</li>
+        <li>Danh sách xếp hạng theo điểm, nhưng <b>cố vấn quyết định</b> ai cần gặp trước.</li>
+        <li>Mỗi ca chỉ nên có <b>một can thiệp đang mở</b> để tránh trùng lặp.</li>
+        <li>Đổi mốc tuần để xem cảnh báo sớm hơn (tuần 4) hoặc chính xác hơn (tuần 12).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Giới hạn cần biết</h2></div>
+    <div class="card-body">
+      <div class="note warn small">
+        Điểm rủi ro được tính từ dữ liệu <b>tới hết tuần {{ cutoff }}</b>. Nếu sinh viên vừa cập nhật điểm hoặc vừa quay lại học,
+        điểm có thể chưa phản ánh thay đổi đó cho tới lần chấm điểm kế tiếp.
+      </div>
+      <p class="small muted mt-2" style="margin-bottom:0">
+        Hệ thống không hiển thị nhãn “sẽ bỏ học” và không tự động gửi thông báo cho sinh viên.
+        Xem <a href="/method">Phương pháp &amp; giới hạn</a> để biết cách mô hình được đánh giá.
+      </p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

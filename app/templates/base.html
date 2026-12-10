@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Cảnh báo sớm</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">EW</div>
+      <div class="brand-text"><b>Cảnh báo sớm</b><span>Early Warning System</span></div>
+    </div>
+
+    {% if user %}
+    <nav class="nav">
+      <div class="nav-label">Cố vấn</div>
+      <a href="/" class="{{ 'active' if active == 'dashboard' else '' }}"><span class="ico">▦</span> Tổng quan</a>
+      <a href="/students" class="{{ 'active' if active == 'students' else '' }}"><span class="ico">☰</span> Danh sách rủi ro</a>
+      <a href="/interventions" class="{{ 'active' if active == 'interventions' else '' }}"><span class="ico">✓</span> Can thiệp</a>
+      <a href="/effectiveness" class="{{ 'active' if active == 'effectiveness' else '' }}"><span class="ico">◎</span> Hiệu quả</a>
+      <div class="nav-label">Hệ thống</div>
+      <a href="/method" class="{{ 'active' if active == 'method' else '' }}"><span class="ico">≡</span> Phương pháp &amp; giới hạn</a>
+      {% if user.role == 'admin' %}
+      <a href="/admin/users" class="{{ 'active' if active == 'admin' else '' }}"><span class="ico">⚙</span> Người dùng</a>
+      <a href="/admin/audit" class="{{ 'active' if active == 'audit' else '' }}"><span class="ico">▤</span> Nhật ký truy cập</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    <div class="nav-foot">
+      Kỳ {{ CURRENT_TERM }}<br>
+      Mô hình {{ MODEL_VERSION }} · điểm rủi ro tính theo tuần
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="hstack" style="gap:10px">
+        <button class="btn btn-ghost btn-sm nav-toggle" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <div class="crumb">{{ CURRENT_TERM }} <span class="muted">/</span> <b>{{ title }}</b></div>
+      </div>
+      {% if user %}
+      {% set parts = user.full_name.split() %}
+      <div class="userchip">
+        <div class="avatar">{{ (parts[-2][0] if parts|length > 1 else parts[0][0])|upper }}{{ parts[-1][0]|upper }}</div>
+        <div class="who">
+          <b>{{ user.full_name }}</b>
+          <span>{{ {'admin':'Quản trị viên','advisor':'Cố vấn học tập','faculty':'Giảng viên'}[user.role] }}</span>
+        </div>
+        <form method="post" action="/logout"><button class="btn btn-ghost btn-sm" type="submit">Đăng xuất</button></form>
+      </div>
+      {% endif %}
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

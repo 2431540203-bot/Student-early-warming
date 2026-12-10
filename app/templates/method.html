@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Phương pháp &amp; giới hạn</h1>
+  <p>Trang này để trả lời câu hỏi “con số này từ đâu ra” — kể cả khi người hỏi là hội đồng chấm.</p>
+</div>
+
+<div class="grid grid-3">
+  <div class="card stat"><span class="bar-edge edge-brand"></span>
+    <div class="card-body">
+      <div class="stat-label">Sinh viên trong tập huấn luyện</div>
+      <div class="stat-value">{{ metrics.n_students if metrics else '—' }}</div>
+      <div class="stat-hint">Kỳ {{ CURRENT_TERM }}</div>
+    </div>
+  </div>
+  <div class="card stat"><span class="bar-edge edge-high"></span>
+    <div class="card-body">
+      <div class="stat-label">Tỉ lệ nhóm cần can thiệp</div>
+      <div class="stat-value">{{ (metrics.base_rate * 100)|round(1) if metrics else '—' }}<small>%</small></div>
+      <div class="stat-hint">Nhãn mục tiêu của mô hình</div>
+    </div>
+  </div>
+  <div class="card stat"><span class="bar-edge edge-medium"></span>
+    <div class="card-body">
+      <div class="stat-label">Năng lực cố vấn giả định</div>
+      <div class="stat-value">{{ (metrics.advisor_capacity_pct * 100)|round|int if metrics else '—' }}<small>%</small></div>
+      <div class="stat-hint">K dùng để tính Recall@K</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-2">
+  <div class="card-head"><h2>Chất lượng mô hình theo mốc cảnh báo</h2><span class="tag">tập kiểm thử 25%</span></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Mốc</th>
+          <th>Số đặc trưng</th>
+          <th>AUC (LR)</th>
+          <th>PR-AUC (LR)</th>
+          <th>Recall@K (LR)</th>
+          <th>AUC (GBM)</th>
+          <th>Recall@K (GBM)</th>
+          <th>Brier</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if metrics %}
+        {% for c, m in metrics.cutoffs.items() %}
+        <tr>
+          <td><b>Tuần {{ c }}</b></td>
+          <td class="mono small">{{ m.features|length }}</td>
+          <td class="mono small">{{ '%.3f'|format(m.logistic_regression.roc_auc) }}</td>
+          <td class="mono small">{{ '%.3f'|format(m.logistic_regression.pr_auc) }}</td>
+          <td class="mono small"><b>{{ '%.2f'|format(m.logistic_regression.recall_at_k) }}</b></td>
+          <td class="mono small">{{ '%.3f'|format(m.gradient_boosting.roc_auc) }}</td>
+          <td class="mono small">{{ '%.2f'|format(m.gradient_boosting.recall_at_k) }}</td>
+          <td class="mono small">{{ '%.3f'|format(m.logistic_regression.brier) }}</td>
+        </tr>
+        {% endfor %}
+        {% else %}
+        <tr><td colspan="8"><div class="empty">Chưa có metrics. Chạy <span class="mono">python -m ml.train</span>.</div></td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card-foot">
+    <span class="tiny muted">
+      <b>Recall@K</b> = trong K sinh viên rủi ro nhất (K = năng lực cố vấn mỗi tuần), bắt được bao nhiêu phần trăm số sinh viên thực sự rời trường.
+      Đây là chỉ số khớp với vận hành, quan trọng hơn AUC.
+    </span>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h2>Đặc trưng quan trọng nhất</h2><span class="tag">hệ số mô hình tuần 8</span></div>
+    <div class="card-body">
+      {% if metrics and metrics.cutoffs.get('8') %}
+      {% set imp = metrics.cutoffs['8'].global_importance %}
+      {% set imax = (imp|map(attribute='coef')|map('abs')|max) or 1 %}
+      {% for d in imp %}
+      <div class="driver">
+        <div class="txt">{{ d.label }}</div>
+        <div class="track"><i style="width: {{ ((d.coef|abs) / imax * 100)|round|int }}%"></i></div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty">Chưa có dữ liệu.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Nguyên tắc chống rò rỉ dữ liệu</h2></div>
+    <div class="card-body">
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.95">
+        <li><b>Point-in-time:</b> mỗi mốc tuần chỉ dùng dữ liệu có trước mốc đó. Tuần 4 chưa có điểm giữa kỳ nên mô hình tuần 4 không dùng đặc trưng điểm.</li>
+        <li><b>Chia tập theo sinh viên</b>, không chia theo dòng — tránh cùng một sinh viên nằm cả train và test.</li>
+        <li><b>Nhãn chỉ dùng để huấn luyện và đánh giá</b>, không hiển thị cho cố vấn.</li>
+        <li><b>Tái lập được:</b> mỗi lần chấm lưu lại phiên bản mô hình, mốc tuần và các yếu tố đóng góp tại thời điểm đó.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt-2">
+  <div class="card">
+    <div class="card-head"><h2>Guardrail đang bật</h2></div>
+    <div class="card-body">
+      <div class="vstack" style="gap:10px">
+        <div class="hstack small"><span class="badge badge-low">✓</span> Phân quyền theo phạm vi ở tầng SQL (cố vấn chỉ thấy sinh viên được gán)</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> Nhật ký mọi lần xem hồ sơ và xuất dữ liệu</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> Mật khẩu băm PBKDF2-SHA256, cookie phiên httpOnly</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> Không gửi tên/mã sinh viên/email ra LLM — chỉ số liệu đã ẩn danh</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> LLM lỗi hoặc chưa cấu hình → tự động dùng mẫu giải thích cố định</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> Không tự động gửi thông báo cho sinh viên; cố vấn phải xác nhận</div>
+        <div class="hstack small"><span class="badge badge-low">✓</span> Không dùng nhãn “sẽ bỏ học”; luôn là “có nguy cơ”</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Giới hạn &amp; việc còn phải làm</h2></div>
+    <div class="card-body">
+      <ul class="small" style="margin:0;padding-left:18px;line-height:1.95">
+        <li>Dữ liệu hiện tại là <b>mô phỏng</b> theo cấu trúc dữ liệu thật của trường; cần thay bằng dữ liệu thật khi triển khai.</li>
+        <li>Chưa có kiểm định công bằng theo nhóm (giới, vùng miền, dân tộc) — cần làm trước khi dùng thật.</li>
+        <li>Hiệu quả can thiệp mới là so sánh mô tả, chưa phải thử nghiệm đối chứng ngẫu nhiên.</li>
+        <li>Chưa có giám sát trôi dữ liệu (drift) tự động; nên chấm lại và kiểm tra phân bố mỗi học kỳ.</li>
+      </ul>
+      <div class="note small mt-2" style="margin-bottom:0">
+        Mô hình hiện tại: <b>{{ model_version }}</b>. AI tạo giải thích: <b>{{ 'đang bật' if llm_enabled else 'đang tắt (dùng mẫu cố định)' }}</b>.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Can thiệp</h1>
+  <p>Tất cả can thiệp trong phạm vi bạn phụ trách. Cập nhật trạng thái ngay tại đây để trang hiệu quả có dữ liệu so sánh.</p>
+</div>
+
+<div class="hstack mb-2">
+  <a class="btn btn-sm {{ 'btn-primary' if not status_filter else '' }}" href="/interventions">Tất cả</a>
+  <a class="btn btn-sm {{ 'btn-primary' if status_filter == 'in_progress' else '' }}" href="/interventions?status=in_progress">Đang thực hiện ({{ counts.in_progress }})</a>
+  <a class="btn btn-sm {{ 'btn-primary' if status_filter == 'proposed' else '' }}" href="/interventions?status=proposed">Đề xuất ({{ counts.proposed }})</a>
+  <a class="btn btn-sm {{ 'btn-primary' if status_filter == 'done' else '' }}" href="/interventions?status=done">Đã hoàn tất ({{ counts.done }})</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Sinh viên</th>
+          <th>Hình thức</th>
+          <th>Ghi chú</th>
+          <th>Người thực hiện</th>
+          <th>Ngày</th>
+          <th style="width:230px">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i, s in items %}
+        <tr>
+          <td class="who-cell">
+            <b><a href="/students/{{ s.id }}?cutoff=8">{{ s.full_name }}</a></b>
+            <span>{{ s.code }} · {{ s.cohort }}</span>
+          </td>
+          <td class="small">{{ INTERVENTION_KINDS.get(i.kind, i.kind) }}</td>
+          <td class="small muted" style="max-width:280px">{{ i.note or '—' }}</td>
+          <td class="small">{{ i.author.full_name if i.author else '—' }}</td>
+          <td class="small nowrap">{{ i.created_at|date('%d/%m/%Y') }}</td>
+          <td>
+            <form method="post" action="/interventions/{{ i.id }}/status" class="hstack" style="gap:6px;flex-wrap:nowrap">
+              <select class="input" name="status" style="height:30px;font-size:12.5px;width:148px">
+                {% for key, label in INTERVENTION_STATUS.items() %}
+                <option value="{{ key }}" {{ 'selected' if i.status == key else '' }}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-sm" type="submit">Lưu</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty"><b>Chưa có can thiệp</b>Mở một hồ sơ sinh viên để ghi nhận can thiệp đầu tiên.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

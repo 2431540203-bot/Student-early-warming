@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block content %}
+{% set parts = s.full_name.split() %}
+{% set maxc = (risk|map(attribute='c')|max) if risk else 1 %}
+{% set maxh = (history|map(attribute='score')|max) if history else 1 %}
+
+<div class="page-head spread">
+  <div>
+    <h1>Hồ sơ cảnh báo</h1>
+    <p>Căn cứ ra quyết định cho cố vấn: vì sao sinh viên này được xếp vào nhóm nguy cơ, và nên làm gì trước.</p>
+  </div>
+  <div class="tabs">
+    {% for c in cutoffs %}
+    <a href="/students/{{ s.id }}?cutoff={{ c }}" class="{{ 'active' if c == cutoff else '' }}">Tuần {{ c }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if request.query_params.get('msg') == 'llm_ok' %}
+<div class="note ok mb-2">Đã tạo lời giải thích bằng AI và lưu lại cho lần chấm điểm này.</div>
+{% elif request.query_params.get('msg') == 'llm_off' %}
+<div class="note warn mb-2">Chưa gọi được AI (chưa cấu hình API key hoặc lỗi mạng). Hệ thống dùng mẫu giải thích cố định — vẫn đầy đủ thông tin.</div>
+{% endif %}
+
+<div class="grid grid-2-1">
+  <!-- ===================================================== cột trái -->
+  <div class="vstack" style="gap:16px">
+
+    <div class="card card-pad">
+      <div class="spread">
+        <div class="hstack" style="gap:14px; align-items:flex-start">
+          <div class="avatar" style="width:48px;height:48px;border-radius:12px;font-size:15px">
+            {{ (parts[-2][0] if parts|length > 1 else parts[0][0])|upper }}{{ parts[-1][0]|upper }}
+          </div>
+          <div>
+            <h1 style="font-size:20px">{{ s.full_name }}</h1>
+            <div class="small muted">{{ s.code }} · {{ s.cohort }} · {{ s.major }}</div>
+            <div class="tiny muted">Cố vấn phụ trách: {{ s.advisor.full_name if s.advisor else 'chưa phân công' }} · {{ s.email }}</div>
+          </div>
+        </div>
+        <div style="min-width:200px">
+          <div class="stat-label">Nguy cơ tới hết tuần {{ cutoff }}</div>
+          <div class="hstack" style="gap:9px; margin-top:2px">
+            <span style="font-size:30px;font-weight:700;letter-spacing:-.02em">{{ (score.score * 100)|round|int }}%</span>
+            <span class="badge badge-{{ score.band }}"><span class="dot"></span>{{ BAND_LABEL[score.band] }}</span>
+          </div>
+          <div class="meter meter-lg meter-{{ score.band }} mt-1"><i style="width: {{ (score.score * 100)|round|int }}%"></i></div>
+          <div class="tiny muted mt-1">Chấm lúc {{ score.created_at|date }} · mô hình {{ score.model_version }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------ yếu tố rủi ro -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Vì sao bị xếp vào nhóm này</h2>
+        <span class="tag">Dữ liệu tới tuần {{ cutoff }}</span>
+      </div>
+      <div class="card-body">
+        {% if risk %}
+          {% for d in risk %}
+          <div class="driver">
+            <div class="txt">{{ d.text }}</div>
+            <div class="track"><i style="width: {{ ((d.c / maxc) * 100)|round|int }}%"></i></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty">Không có yếu tố rủi ro nổi bật ở mốc này.</div>
+        {% endif %}
+
+        {% if protect %}
+        <div class="mt-2">
+          <div class="stat-label mb-1">Điểm tích cực đang giữ sinh viên lại</div>
+          {% for d in protect %}
+          <div class="hstack small" style="gap:8px; padding:4px 0">
+            <span class="badge badge-low">+</span><span>{{ d.text }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-foot">
+        <span class="tiny muted">Các yếu tố này là đóng góp của từng chỉ số vào điểm rủi ro (mô hình tuyến tính quy đổi), không phải quan hệ nhân quả.</span>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------- giải thích -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Giải thích cho cố vấn</h2>
+        {% if explanation_source == 'llm' %}
+        <span class="badge badge-brand">AI tạo · đã kiểm tra định dạng</span>
+        {% else %}
+        <span class="badge badge-neutral">Mẫu cố định</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <p style="white-space:pre-line; margin-bottom:12px">{{ explanation }}</p>
+        <div class="hstack">
+          {% if llm_enabled %}
+          <form method="post" action="/students/{{ s.id }}/explain">
+            <button class="btn btn-sm" type="submit">Tạo lại bằng AI</button>
+          </form>
+          {% else %}
+          <span class="tiny muted">AI đang tắt (chưa cấu hình OPENAI_API_KEY) — hệ thống dùng mẫu giải thích cố định.</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-foot">
+        <span class="tiny muted">Hệ thống không kết luận sinh viên “sẽ bỏ học”. Quyết định can thiệp thuộc về cố vấn.</span>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------ gợi ý hành động -->
+    <div class="card">
+      <div class="card-head"><h2>Gợi ý can thiệp</h2><span class="tag">Theo quy trình của trường</span></div>
+      <div class="card-body">
+        <div class="vstack" style="gap:12px">
+          {% for a in actions %}
+          <div class="hstack" style="gap:12px; align-items:flex-start">
+            <span class="badge badge-brand" style="flex:0 0 auto">{{ loop.index }}</span>
+            <div>
+              <div style="font-size:13.5px">{{ a.action }}</div>
+              <div class="tiny muted">Phụ trách: {{ a.owner }} · loại: {{ a.kind_label }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <a class="btn btn-sm mt-2" href="#interventions">Ghi nhận can thiệp</a>
+      </div>
+    </div>
+
+    <!-- --------------------------------------------------- can thiệp -->
+    <div class="card" id="interventions">
+      <div class="card-head"><h2>Can thiệp đã thực hiện</h2><span class="small muted">{{ interventions|length }} bản ghi</span></div>
+      <div class="card-body">
+        {% if interventions %}
+        <div class="timeline">
+          {% for i in interventions %}
+          <div class="tl-item {{ 'done' if i.status == 'done' else '' }}">
+            <div class="tl-head">
+              <b style="font-size:13px">{{ INTERVENTION_KINDS.get(i.kind, i.kind) }}</b>
+              <span class="badge {{ 'badge-low' if i.status == 'done' else ('badge-medium' if i.status == 'in_progress' else 'badge-neutral') }}">{{ INTERVENTION_STATUS.get(i.status, i.status) }}</span>
+              <span class="tiny muted">{{ i.created_at|date('%d/%m/%Y') }}</span>
+            </div>
+            <div class="tl-body">{{ i.note or '—' }}</div>
+            <div class="tiny muted">Người thực hiện: {{ i.author.full_name if i.author else '—' }}{% if i.outcome_note %} · Kết quả: {{ i.outcome_note }}{% endif %}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty"><b>Chưa có can thiệp</b>Ghi nhận can thiệp đầu tiên để theo dõi hiệu quả về sau.</div>
+        {% endif %}
+      </div>
+      <div class="card-foot">
+        <form method="post" action="/students/{{ s.id }}/interventions">
+          <div class="form-row">
+            <div class="field">
+              <label for="kind">Hình thức</label>
+              <select class="input" id="kind" name="kind">
+                {% for k, label in INTERVENTION_KINDS.items() %}
+                <option value="{{ k }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="status">Trạng thái</label>
+              <select class="input" id="status" name="status">
+                <option value="in_progress">Đang thực hiện</option>
+                <option value="proposed">Đề xuất</option>
+                <option value="done">Đã hoàn tất</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="note">Ghi chú</label>
+            <textarea class="input" id="note" name="note" rows="2" placeholder="Đã liên hệ qua điện thoại, sinh viên cho biết..."></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Ghi nhận can thiệp</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== cột phải -->
+  <div class="vstack" style="gap:16px">
+
+    <div class="card">
+      <div class="card-head"><h2>Diễn biến điểm rủi ro</h2></div>
+      <div class="card-body">
+        <div class="bars">
+          {% for h in history %}
+          <div class="bar-row">
+            <span>Tuần {{ h.cutoff }}</span>
+            <div class="track"><i style="width: {{ (h.score / maxh * 100)|round|int }}%; background: linear-gradient(90deg,#fca5a5,#dc2626)"></i></div>
+            <span class="num">{{ (h.score * 100)|round|int }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="tiny muted mt-2" style="margin-bottom:0">
+          Điểm tăng dần thường do mô hình có thêm dữ liệu. Điều cần xem là <b>xu hướng</b>: điểm có giảm sau can thiệp không.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Chỉ số học kỳ</h2></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>GPA kỳ trước</dt><dd>{{ '%.2f'|format(s.prev_gpa) }}/4</dd>
+          <dt>Tín chỉ đã trượt</dt><dd>{{ s.prev_failed_credits }}</dd>
+          <dt>Chuyên cần TB</dt><dd>{{ ((enrollments|map(attribute='attendance_rate')|sum / (enrollments|length or 1)) * 100)|round|int }}%</dd>
+          <dt>Điểm GK TB</dt><dd>{{ ((enrollments|map(attribute='midterm_score')|sum / (enrollments|length or 1)))|round(1) }}/10</dd>
+          <dt>Tín chỉ đăng ký</dt><dd>{{ enrollments|length }} môn</dd>
+          <dt>Học bổng</dt><dd>{{ 'Có' if s.scholarship else 'Không' }}</dd>
+          <dt>Nợ học phí</dt>
+          <dd>{% if s.tuition_arrears > 0 %}<span style="color:var(--high)">{{ s.tuition_arrears|vnd }}</span>{% else %}Không{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Hoạt động LMS theo tuần</h2></div>
+      <div class="card-body">
+        <div class="heat">
+          {% set mx = (activity|map(attribute='logins')|max) or 1 %}
+          {% for a in activity %}
+          {% set h = (a.logins / mx * 100)|round|int %}
+          <div class="col" title="Tuần {{ a.week }}: {{ a.logins }} lần đăng nhập, {{ a.submitted }}/{{ a.due }} bài đúng hạn">
+            <div class="cell {{ 'h3' if h > 60 else ('h2' if h > 30 else ('h1' if h > 0 else '')) }}" style="height: {{ [4, (h * 0.56)|round|int]|max }}px"></div>
+            <div class="wk">{{ a.week }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="hstack tiny muted mt-2" style="gap:12px">
+          <span class="hstack" style="gap:4px"><span class="dot" style="background:#6366f1"></span>tương tác cao</span>
+          <span class="hstack" style="gap:4px"><span class="dot" style="background:#c7d2fe"></span>thấp</span>
+          <span class="hstack" style="gap:4px"><span class="dot" style="background:#eef1f7"></span>không đăng nhập</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Môn đang học</h2></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Môn</th><th>GK</th><th>CC</th></tr></thead>
+          <tbody>
+            {% for e in enrollments %}
+            <tr>
+              <td class="small">
+                <b style="font-weight:600">{{ e.course.code }}</b>
+                <div class="tiny muted">{{ e.course.name }}</div>
+              </td>
+              <td class="mono small {{ 'right' if False }}" style="color: {{ 'var(--high)' if (e.midterm_score or 0) < 5 else 'inherit' }}">{{ '%.1f'|format(e.midterm_score or 0) }}</td>
+              <td class="mono small">{{ (e.attendance_rate * 100)|round|int }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+  <h1>Nhật ký truy cập</h1>
+  <p>Mọi lần đăng nhập, xem hồ sơ sinh viên và xuất dữ liệu đều được ghi lại. Đây là một phần của guardrail bảo mật.</p>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>200 hoạt động gần nhất</h2><span class="tag">chỉ đọc</span></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th style="width:150px">Thời điểm</th><th>Người dùng</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="small mono nowrap">{{ l.created_at|date }}</td>
+          <td class="small">{{ l.user.full_name if l.user else '—' }}</td>
+          <td class="small"><span class="tag">{{ l.action }}</span></td>
+          <td class="small mono">{{ l.target_type }}{% if l.target_id %}#{{ l.target_id }}{% endif %}</td>
+          <td class="small muted">{{ l.detail }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="empty">Chưa có bản ghi.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

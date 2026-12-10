@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head spread">
+  <div>
+    <h1>Danh sách rủi ro</h1>
+    <p>Xếp hạng theo điểm rủi ro tại mốc tuần đã chọn. Mỗi tuần cố vấn chỉ nên xử lý nhóm đầu danh sách — đây là cách dùng đúng năng lực thực tế.</p>
+  </div>
+  <div class="tabs">
+    {% for c in cutoffs %}
+    <a href="/students?cutoff={{ c }}{% if band %}&band={{ band }}{% endif %}{% if major %}&major={{ major|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}"
+       class="{{ 'active' if c == cutoff else '' }}">Tuần {{ c }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<form class="card card-pad mb-2" method="get" action="/students">
+  <input type="hidden" name="cutoff" value="{{ cutoff }}">
+  <div class="filters">
+    <div class="field" style="flex:1 1 260px">
+      <label for="q">Tìm sinh viên</label>
+      <input class="input" id="q" name="q" value="{{ q }}" placeholder="Tên hoặc mã sinh viên">
+    </div>
+    <div class="field">
+      <label for="band">Mức rủi ro</label>
+      <select class="input" id="band" name="band" data-autosubmit>
+        <option value="">Tất cả</option>
+        <option value="high" {{ 'selected' if band == 'high' else '' }}>Nguy cơ cao</option>
+        <option value="medium" {{ 'selected' if band == 'medium' else '' }}>Cần theo dõi</option>
+        <option value="low" {{ 'selected' if band == 'low' else '' }}>Ổn định</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="major">Ngành</label>
+      <select class="input" id="major" name="major" data-autosubmit>
+        <option value="">Tất cả</option>
+        {% for m in majors %}
+        <option value="{{ m }}" {{ 'selected' if major == m else '' }}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Lọc</button>
+    <a class="btn" href="/students?cutoff={{ cutoff }}">Xoá lọc</a>
+    <a class="btn" href="/export/worklist.csv?cutoff={{ cutoff }}">Xuất CSV</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="card-head">
+    <h2>{{ total }} sinh viên</h2>
+    <span class="small muted">Trang {{ page }}/{{ pages }} · điểm chấm tới hết tuần {{ cutoff }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th style="width:44px">#</th>
+          <th>Sinh viên</th>
+          <th>Ngành / Lớp</th>
+          <th style="width:170px">Điểm rủi ro</th>
+          <th>Yếu tố đóng góp chính</th>
+          <th>Can thiệp</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="muted mono">#{{ (page - 1) * 25 + loop.index }}</td>
+          <td class="who-cell">
+            <b>{{ r.student.full_name }}</b>
+            <span>{{ r.student.code }}</span>
+          </td>
+          <td class="small">
+            {{ r.student.major }}<br><span class="muted">{{ r.student.cohort }}</span>
+          </td>
+          <td>
+            <div class="score-cell">
+              <div class="hstack" style="justify-content:space-between">
+                <span class="score-num">{{ (r.score.score * 100)|round|int }}%</span>
+                <span class="badge badge-{{ r.score.band }}">{{ BAND_LABEL[r.score.band] }}</span>
+              </div>
+              <div class="meter meter-{{ r.score.band }}"><i style="width: {{ (r.score.score * 100)|round|int }}%"></i></div>
+            </div>
+          </td>
+          <td class="small">
+            {% for d in r.drivers[:2] %}
+            <div style="display:flex;gap:6px;align-items:flex-start">
+              <span class="muted">·</span><span>{{ d.text }}</span>
+            </div>
+            {% else %}
+            <span class="muted">Chưa có yếu tố nổi bật</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if r.open_interventions %}
+            <span class="badge badge-brand">{{ r.open_interventions }} đang mở</span>
+            {% elif r.total_interventions %}
+            <span class="small muted">Đã can thiệp</span>
+            {% else %}
+            <span class="muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="right"><a class="btn btn-sm" href="/students/{{ r.student.id }}?cutoff={{ cutoff }}">Xem hồ sơ</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total == 0 %}
+  <div class="empty">
+    <b>Không có kết quả</b>
+    Thử bỏ bộ lọc hoặc chọn mốc tuần khác.
+  </div>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}
+    <a class="btn btn-sm" href="/students?cutoff={{ cutoff }}&band={{ band }}&major={{ major|urlencode }}&q={{ q|urlencode }}&page={{ page - 1 }}">← Trước</a>
+    {% endif %}
+    <span class="small muted">Trang {{ page }}/{{ pages }}</span>
+    {% if page < pages %}
+    <a class="btn btn-sm" href="/students?cutoff={{ cutoff }}&band={{ band }}&major={{ major|urlencode }}&q={{ q|urlencode }}&page={{ page + 1 }}">Sau →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
