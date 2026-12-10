@@ -9,7 +9,6 @@ env/
 
 # Dữ liệu sinh ra khi chạy
 db/
-artifacts/
 shots/
 *.sqlite3
 *.sqlite3-wal

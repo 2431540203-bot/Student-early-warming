@@ -1,0 +1,249 @@
+{
+  "term_code": "HK1-2025",
+  "model_version": "v1",
+  "n_students": 420,
+  "base_rate": 0.1643,
+  "advisor_capacity_pct": 0.15,
+  "cutoffs": {
+    "4": {
+      "features": [
+        "login_per_week",
+        "active_minutes_per_week",
+        "submission_rate",
+        "video_completion",
+        "forum_posts_per_week",
+        "resources_per_login",
+        "engagement_trend",
+        "silent_weeks",
+        "attendance_rate",
+        "prev_gpa",
+        "prev_failed_credits",
+        "tuition_arrears_flag",
+        "scholarship_flag",
+        "credits_registered"
+      ],
+      "logistic_regression": {
+        "roc_auc": 0.8035,
+        "pr_auc": 0.3787,
+        "brier": 0.1218,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.4118,
+        "precision_at_k": 0.4375
+      },
+      "gradient_boosting": {
+        "roc_auc": 0.8356,
+        "pr_auc": 0.4438,
+        "brier": 0.1194,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.5294,
+        "precision_at_k": 0.5625
+      },
+      "global_importance": [
+        {
+          "f": "login_per_week",
+          "label": "Số lần đăng nhập LMS mỗi tuần",
+          "coef": -0.8701
+        },
+        {
+          "f": "attendance_rate",
+          "label": "Tỉ lệ chuyên cần",
+          "coef": -0.7302
+        },
+        {
+          "f": "prev_gpa",
+          "label": "GPA học kỳ trước",
+          "coef": -0.5573
+        },
+        {
+          "f": "active_minutes_per_week",
+          "label": "Thời gian học trên LMS mỗi tuần",
+          "coef": -0.4149
+        },
+        {
+          "f": "resources_per_login",
+          "label": "Số học liệu xem mỗi lần đăng nhập",
+          "coef": -0.313
+        },
+        {
+          "f": "prev_failed_credits",
+          "label": "Số tín chỉ đã trượt trước đó",
+          "coef": 0.2648
+        },
+        {
+          "f": "silent_weeks",
+          "label": "Số tuần không đăng nhập",
+          "coef": -0.2246
+        },
+        {
+          "f": "video_completion",
+          "label": "Mức độ hoàn thành học liệu video",
+          "coef": 0.2043
+        }
+      ]
+    },
+    "8": {
+      "features": [
+        "login_per_week",
+        "active_minutes_per_week",
+        "submission_rate",
+        "video_completion",
+        "forum_posts_per_week",
+        "resources_per_login",
+        "engagement_trend",
+        "silent_weeks",
+        "attendance_rate",
+        "midterm_mean",
+        "midterm_min",
+        "midterm_fail_count",
+        "prev_gpa",
+        "prev_failed_credits",
+        "tuition_arrears_flag",
+        "scholarship_flag",
+        "credits_registered"
+      ],
+      "logistic_regression": {
+        "roc_auc": 0.8402,
+        "pr_auc": 0.4481,
+        "brier": 0.1157,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.4118,
+        "precision_at_k": 0.4375
+      },
+      "gradient_boosting": {
+        "roc_auc": 0.8075,
+        "pr_auc": 0.407,
+        "brier": 0.1401,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.4118,
+        "precision_at_k": 0.4375
+      },
+      "global_importance": [
+        {
+          "f": "login_per_week",
+          "label": "Số lần đăng nhập LMS mỗi tuần",
+          "coef": -1.0792
+        },
+        {
+          "f": "prev_gpa",
+          "label": "GPA học kỳ trước",
+          "coef": -0.5505
+        },
+        {
+          "f": "midterm_min",
+          "label": "Điểm giữa kỳ thấp nhất",
+          "coef": -0.5347
+        },
+        {
+          "f": "active_minutes_per_week",
+          "label": "Thời gian học trên LMS mỗi tuần",
+          "coef": -0.4511
+        },
+        {
+          "f": "video_completion",
+          "label": "Mức độ hoàn thành học liệu video",
+          "coef": 0.4132
+        },
+        {
+          "f": "resources_per_login",
+          "label": "Số học liệu xem mỗi lần đăng nhập",
+          "coef": -0.35
+        },
+        {
+          "f": "forum_posts_per_week",
+          "label": "Số bài thảo luận mỗi tuần",
+          "coef": -0.3233
+        },
+        {
+          "f": "prev_failed_credits",
+          "label": "Số tín chỉ đã trượt trước đó",
+          "coef": 0.2902
+        }
+      ]
+    },
+    "12": {
+      "features": [
+        "login_per_week",
+        "active_minutes_per_week",
+        "submission_rate",
+        "video_completion",
+        "forum_posts_per_week",
+        "resources_per_login",
+        "engagement_trend",
+        "silent_weeks",
+        "attendance_rate",
+        "midterm_mean",
+        "midterm_min",
+        "midterm_fail_count",
+        "prev_gpa",
+        "prev_failed_credits",
+        "tuition_arrears_flag",
+        "scholarship_flag",
+        "credits_registered"
+      ],
+      "logistic_regression": {
+        "roc_auc": 0.8516,
+        "pr_auc": 0.4427,
+        "brier": 0.1115,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.4118,
+        "precision_at_k": 0.4375
+      },
+      "gradient_boosting": {
+        "roc_auc": 0.8055,
+        "pr_auc": 0.4715,
+        "brier": 0.1224,
+        "base_rate": 0.1619,
+        "k": 16,
+        "recall_at_k": 0.4706,
+        "precision_at_k": 0.5
+      },
+      "global_importance": [
+        {
+          "f": "login_per_week",
+          "label": "Số lần đăng nhập LMS mỗi tuần",
+          "coef": -1.5292
+        },
+        {
+          "f": "midterm_min",
+          "label": "Điểm giữa kỳ thấp nhất",
+          "coef": -0.5804
+        },
+        {
+          "f": "prev_gpa",
+          "label": "GPA học kỳ trước",
+          "coef": -0.538
+        },
+        {
+          "f": "submission_rate",
+          "label": "Tỉ lệ nộp bài đúng hạn",
+          "coef": -0.4754
+        },
+        {
+          "f": "video_completion",
+          "label": "Mức độ hoàn thành học liệu video",
+          "coef": 0.4218
+        },
+        {
+          "f": "attendance_rate",
+          "label": "Tỉ lệ chuyên cần",
+          "coef": -0.3589
+        },
+        {
+          "f": "prev_failed_credits",
+          "label": "Số tín chỉ đã trượt trước đó",
+          "coef": 0.2671
+        },
+        {
+          "f": "forum_posts_per_week",
+          "label": "Số bài thảo luận mỗi tuần",
+          "coef": -0.2381
+        }
+      ]
+    }
+  }
+}

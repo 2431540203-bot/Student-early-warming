@@ -1,0 +1,202 @@
+{
+  "dataset": "UCI — Predict students' dropout and academic success",
+  "n_students": 4424,
+  "n_features_raw": 37,
+  "base_rate": 0.3212,
+  "label_definition": "Dropout = 1; Graduate và Enrolled = 0",
+  "generated_at": "2026-12-10T07:30:55+00:00",
+  "variants": {
+    "sem1_only": {
+      "n_features": 25,
+      "roc_auc": 0.8955,
+      "pr_auc": 0.8448,
+      "brier": 0.1092,
+      "recall_at_200": 0.1372,
+      "precision_at_200": 0.975,
+      "capacity": [
+        {
+          "k": 50,
+          "caught": 50,
+          "recall": 0.035,
+          "precision": 1.0,
+          "lift": 3.11
+        },
+        {
+          "k": 100,
+          "caught": 99,
+          "recall": 0.07,
+          "precision": 0.99,
+          "lift": 3.08
+        },
+        {
+          "k": 200,
+          "caught": 195,
+          "recall": 0.137,
+          "precision": 0.975,
+          "lift": 3.04
+        },
+        {
+          "k": 400,
+          "caught": 390,
+          "recall": 0.274,
+          "precision": 0.975,
+          "lift": 3.04
+        }
+      ],
+      "calibration": [
+        {
+          "range": "0.00-0.20",
+          "n": 2482,
+          "predicted": 0.083,
+          "actual": 0.081
+        },
+        {
+          "range": "0.20-0.40",
+          "n": 632,
+          "predicted": 0.288,
+          "actual": 0.283
+        },
+        {
+          "range": "0.40-0.60",
+          "n": 297,
+          "predicted": 0.488,
+          "actual": 0.525
+        },
+        {
+          "range": "0.60-0.80",
+          "n": 256,
+          "predicted": 0.715,
+          "actual": 0.738
+        },
+        {
+          "range": "0.80-1.00",
+          "n": 757,
+          "predicted": 0.931,
+          "actual": 0.919
+        }
+      ]
+    },
+    "sem1_plus_sem2": {
+      "n_features": 31,
+      "roc_auc": 0.9174,
+      "pr_auc": 0.8756,
+      "brier": 0.0945,
+      "recall_at_200": 0.1379,
+      "precision_at_200": 0.98,
+      "capacity": [
+        {
+          "k": 50,
+          "caught": 50,
+          "recall": 0.035,
+          "precision": 1.0,
+          "lift": 3.11
+        },
+        {
+          "k": 100,
+          "caught": 100,
+          "recall": 0.07,
+          "precision": 1.0,
+          "lift": 3.11
+        },
+        {
+          "k": 200,
+          "caught": 196,
+          "recall": 0.138,
+          "precision": 0.98,
+          "lift": 3.05
+        },
+        {
+          "k": 400,
+          "caught": 390,
+          "recall": 0.274,
+          "precision": 0.975,
+          "lift": 3.04
+        }
+      ],
+      "calibration": [
+        {
+          "range": "0.00-0.20",
+          "n": 2561,
+          "predicted": 0.069,
+          "actual": 0.068
+        },
+        {
+          "range": "0.20-0.40",
+          "n": 531,
+          "predicted": 0.289,
+          "actual": 0.288
+        },
+        {
+          "range": "0.40-0.60",
+          "n": 255,
+          "predicted": 0.486,
+          "actual": 0.518
+        },
+        {
+          "range": "0.60-0.80",
+          "n": 203,
+          "predicted": 0.704,
+          "actual": 0.714
+        },
+        {
+          "range": "0.80-1.00",
+          "n": 874,
+          "predicted": 0.942,
+          "actual": 0.936
+        }
+      ]
+    }
+  },
+  "top_features": [
+    {
+      "feature": "Curricular units 1st sem (approved)",
+      "coef": -2.368,
+      "direction": "giảm nguy cơ"
+    },
+    {
+      "feature": "Curricular units 1st sem (enrolled)",
+      "coef": 0.839,
+      "direction": "tăng nguy cơ"
+    },
+    {
+      "feature": "Tuition fees up to date",
+      "coef": -0.79,
+      "direction": "giảm nguy cơ"
+    },
+    {
+      "feature": "Curricular units 1st sem (credited)",
+      "coef": 0.748,
+      "direction": "tăng nguy cơ"
+    },
+    {
+      "feature": "Age at enrollment",
+      "coef": 0.381,
+      "direction": "tăng nguy cơ"
+    },
+    {
+      "feature": "Mother's occupation",
+      "coef": -0.335,
+      "direction": "giảm nguy cơ"
+    },
+    {
+      "feature": "Scholarship holder",
+      "coef": -0.308,
+      "direction": "giảm nguy cơ"
+    },
+    {
+      "feature": "Course",
+      "coef": 0.245,
+      "direction": "tăng nguy cơ"
+    },
+    {
+      "feature": "Unemployment rate",
+      "coef": 0.227,
+      "direction": "tăng nguy cơ"
+    },
+    {
+      "feature": "Curricular units 1st sem (without evaluations)",
+      "coef": -0.182,
+      "direction": "giảm nguy cơ"
+    }
+  ]
+}
