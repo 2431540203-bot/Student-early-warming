@@ -1,13 +1,17 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
 
 <div class="page-head">
-  <h1>Nhật ký truy cập</h1>
-  <p>Mọi lần đăng nhập, xem hồ sơ sinh viên và xuất dữ liệu đều được ghi lại. Đây là một phần của guardrail bảo mật.</p>
+  <div>
+    <div class="eyebrow">Hệ thống</div>
+    <h1>Nhật ký truy cập</h1>
+    <p>Mọi lần đăng nhập, xem hồ sơ sinh viên và xuất dữ liệu đều được ghi lại. Đây là một phần của guardrail bảo mật.</p>
+  </div>
 </div>
 
 <div class="card">
-  <div class="card-head"><h2>200 hoạt động gần nhất</h2><span class="tag">chỉ đọc</span></div>
+  <div class="card-head"><h2>{{ icon('file', 17) }} 200 hoạt động gần nhất</h2><span class="tag">chỉ đọc</span></div>
   <div class="table-wrap">
     <table class="data">
       <thead>

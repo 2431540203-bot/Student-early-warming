@@ -96,8 +96,9 @@ def main() -> None:
         ("student", f"/students/{sid}", 1500),
         ("interventions", "/interventions", 1150),
         ("effectiveness", "/effectiveness", 1000),
-        ("method", "/method", 1300),
+        ("method", "/method", 2100),
         ("admin_users", "/admin/users", 1150),
+        ("admin_user_edit", "/admin/users/1", 1150),
     ]
     for name, path, height in pages:
         shoot(browser, name, path, client, height=height)

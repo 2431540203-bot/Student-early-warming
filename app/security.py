@@ -16,7 +16,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import SECRET_KEY, SESSION_COOKIE, SESSION_MAX_AGE
+from app.config import SECRET_KEY, SESSION_COOKIE, SESSION_COOKIE_SECURE, SESSION_MAX_AGE
 from app.db import get_db
 from app.models import AuditLog, User
 
@@ -52,7 +52,7 @@ def issue_session(response, user_id: int) -> None:
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
-        secure=False,  # deploy HTTPS thì đổi thành True
+        secure=SESSION_COOKIE_SECURE,  # đặt COOKIE_SECURE=1 khi chạy HTTPS (Render/Railway)
         path="/",
     )
 

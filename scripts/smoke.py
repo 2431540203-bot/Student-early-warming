@@ -46,7 +46,7 @@ def main() -> None:
     print("\n== Vai trò admin ==")
     admin = login("admin@univ.edu.vn")
     r = admin.get("/")
-    check("Dashboard 200", r.status_code == 200 and "Tổng quan cảnh báo" in r.text)
+    check("Dashboard 200", r.status_code == 200 and "Xin chào" in r.text)
     r = admin.get("/students")
     check("Worklist 200", r.status_code == 200 and "Danh sách rủi ro" in r.text)
     r = admin.get("/students?band=high")

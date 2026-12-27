@@ -16,5 +16,14 @@ services:
         generateValue: true
       - key: CURRENT_TERM
         value: HK1-2025
+      - key: COOKIE_SECURE
+        value: "1"
+      # Chỉ cần nhập MỘT trong hai key LLM; để trống vẫn chạy (dùng mẫu giải thích cố định)
       - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-3-5-haiku-latest

@@ -140,8 +140,9 @@ Làm đúng thứ tự này, bạn sẽ hiểu toàn bộ luồng nghiệp vụ:
    - kéo xuống **Ghi nhận can thiệp** → chọn hình thức → Lưu.
 4. **Can thiệp** — đổi trạng thái một can thiệp sang "Đã hoàn tất".
 5. **Hiệu quả** — xem chênh lệch giữa nhóm can thiệp và nhóm so sánh.
-6. **Phương pháp & giới hạn** — bảng AUC / Recall@K, danh sách guardrail.
-7. Đăng xuất, đăng nhập `coVan01@univ.edu.vn` → mở `/admin/users` → bị chặn 403. Thử mở hồ sơ của sinh viên không thuộc quyền mình → 404. **Đây là bằng chứng phân quyền chạy thật, không chỉ ẩn nút.**
+6. **Phương pháp & giới hạn** — bảng AUC / Recall@K, mục **Kiểm chứng trên dữ liệu thật (UCI)**, danh sách guardrail.
+7. **Người dùng** (chỉ admin) — bấm **Sửa** một tài khoản, đổi vai trò / đặt lại mật khẩu / khoá-mở → Lưu. Hệ thống chặn tự hạ quyền và chặn xoá quản trị viên cuối cùng.
+8. Đăng xuất, đăng nhập `coVan01@univ.edu.vn` → mở `/admin/users` → bị chặn 403. Thử mở hồ sơ của sinh viên không thuộc quyền mình → 404. **Đây là bằng chứng phân quyền chạy thật, không chỉ ẩn nút.**
 
 ---
 
@@ -158,6 +159,16 @@ Làm đúng thứ tự này, bạn sẽ hiểu toàn bộ luồng nghiệp vụ:
 | Thêm đặc trưng cho model | `ml/features.py` (`FEATURES`) rồi chạy lại bước 4 |
 | Đổi tham số mô hình | `ml/train.py` (`make_pipeline`, `C`, `n_estimators`) |
 | Ngưỡng rủi ro cao/trung bình | `app/config.py` (`RISK_HIGH`, `RISK_MEDIUM`) |
+| Kiểm chứng dữ liệu thật UCI | `ml/benchmark_uci.py` → `artifacts/uci_benchmark.json` |
+| Bật/dùng provider AI | `app/config.py` (OpenAI / Anthropic) + `app/llm.py` |
+| Test tự động | `tests/` (`pytest.ini`) |
+
+**Chạy test tự động:**
+
+```powershell
+python -m pytest -q          # 14 test: auth, RBAC, nghiệp vụ, quản trị user
+python scripts/smoke.py      # 24 kiểm tra end-to-end (cần server đang chạy)
+```
 
 **Quy trình an toàn:** sửa → lưu → F5 trình duyệt → nếu lỗi, xem terminal (traceback có tên file và số dòng).
 
@@ -167,24 +178,21 @@ Làm đúng thứ tự này, bạn sẽ hiểu toàn bộ luồng nghiệp vụ:
 
 Mặc định app dùng **mẫu giải thích cố định** — chạy được 100% offline.
 
-Muốn dùng LLM thật:
+App hỗ trợ **cả OpenAI và Anthropic Claude**; chỉ cần đặt **một** key. App tự đọc file `.env` (đã có `python-dotenv` trong requirements), hoặc set biến môi trường trong terminal:
 
-1. Tạo file `.env` (copy từ `.env.example`).
-2. Điền:
-   ```
-   OPENAI_API_KEY=sk-...
-   OPENAI_MODEL=gpt-4o-mini
-   ```
-3. Thêm 2 dòng này vào **đầu** `app/main.py` (trước `from app...`):
-   ```python
-   from dotenv import load_dotenv
-   load_dotenv()
-   ```
-   hoặc đơn giản hơn: set biến môi trường trong terminal trước khi chạy:
-   ```powershell
-   $env:OPENAI_API_KEY = "sk-..."
-   ```
-4. Khởi động lại server. Vào hồ sơ sinh viên → nút **"Tạo lại bằng AI"** sẽ xuất hiện.
+```powershell
+# OpenAI
+$env:OPENAI_API_KEY = "sk-..."
+$env:OPENAI_MODEL  = "gpt-4o-mini"
+
+# hoặc Claude
+$env:ANTHROPIC_API_KEY = "sk-ant-..."
+$env:ANTHROPIC_MODEL   = "claude-3-5-haiku-latest"
+```
+
+Hoặc tạo file `.env` (copy từ `.env.example`) rồi điền key.
+
+Sau đó khởi động lại server. Vào hồ sơ sinh viên → nút **"Tạo lại bằng AI"** sẽ xuất hiện; trang Phương pháp hiển thị provider đang dùng.
 
 Nếu API lỗi, app tự quay về mẫu cố định và hiện cảnh báo vàng — demo không bao giờ chết.
 
@@ -234,7 +242,7 @@ git push -u origin main
 
 Sau đó: **render.com** → New → **Blueprint** → chọn repo → Render đọc `render.yaml` → Deploy.
 
-- Nhớ nhập `OPENAI_API_KEY` (hoặc để trống).
+- Nhập `OPENAI_API_KEY` hoặc `ANTHROPIC_API_KEY` (có thể để trống cả hai). `SECRET_KEY` tự sinh, `COOKIE_SECURE=1` đã có trong blueprint.
 - Lần đầu khởi động sẽ tự chạy seed + train (~30–60 giây), sau đó mở URL là dùng được.
 - Free tier sẽ "ngủ" sau 15 phút không truy cập → lần mở đầu chậm ~30 giây. Nói trước với giám khảo, hoặc mở link trước 5 phút.
 

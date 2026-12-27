@@ -8,14 +8,21 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import llm, narrative, services
-from app.config import BASE_DIR, CURRENT_TERM, INTERVENTION_KINDS, LLM_ENABLED, MODEL_VERSION
+from app.config import (
+    BASE_DIR,
+    CURRENT_TERM,
+    INTERVENTION_KINDS,
+    LLM_ENABLED,
+    LLM_PROVIDER_LABEL,
+    MODEL_VERSION,
+)
 from app.db import get_db
-from app.models import Explanation, Intervention, RiskScore, User
-from app.security import CurrentUser, log_action, require_role
+from app.models import Explanation, Intervention, RiskScore, Student, User
+from app.security import CurrentUser, hash_password, log_action, require_role
 from app.templating import render
 
 router = APIRouter()
@@ -278,6 +285,80 @@ async def admin_create_user(request: Request, user: AdminUser, db: Session = Dep
     return Response(status_code=303, headers={"Location": "/admin/users?msg=created"})
 
 
+@router.get("/admin/users/{user_id}")
+def admin_user_edit(
+    request: Request,
+    user_id: int,
+    user: AdminUser,
+    db: Session = Depends(get_db),
+):
+    target = db.get(User, user_id)
+    if target is None:
+        return _not_found(request, user)
+    return render(
+        request, "admin_user_edit.html", user=user, active="admin", title=f"Sửa: {target.full_name}",
+        target=target,
+        student_count=int(db.scalar(select(func.count(Student.id)).where(Student.advisor_id == target.id)) or 0),
+        intervention_count=int(
+            db.scalar(select(func.count(Intervention.id)).where(Intervention.created_by == target.id)) or 0
+        ),
+        msg=request.query_params.get("msg"),
+        roles={"admin": "Quản trị viên", "advisor": "Cố vấn học tập", "faculty": "Giảng viên"},
+    )
+
+
+@router.post("/admin/users/{user_id}")
+async def admin_update_user(
+    request: Request,
+    user_id: int,
+    user: AdminUser,
+    db: Session = Depends(get_db),
+):
+    target = db.get(User, user_id)
+    if target is None:
+        return _not_found(request, user)
+
+    form = await request.form()
+    full_name = str(form.get("full_name") or "").strip()
+    role = str(form.get("role") or target.role)
+    new_password = str(form.get("password") or "").strip()
+    is_active = form.get("is_active") == "on"
+
+    if role not in {"admin", "advisor", "faculty"}:
+        role = target.role
+    if not full_name or (new_password and len(new_password) < 8):
+        return Response(status_code=303, headers={"Location": f"/admin/users/{user_id}?msg=invalid"})
+
+    # Không cho tự hạ quyền / tự khoá (tránh tự lọt ra khỏi hệ thống)
+    if target.id == user.id and (role != target.role or not is_active):
+        return Response(status_code=303, headers={"Location": f"/admin/users/{user_id}?msg=self"})
+
+    # Phải còn ít nhất 1 quản trị viên đang hoạt động
+    if target.role == "admin" and (role != "admin" or not is_active):
+        other_admins = int(
+            db.scalar(
+                select(func.count(User.id)).where(
+                    User.role == "admin", User.is_active.is_(True), User.id != target.id
+                )
+            ) or 0
+        )
+        if other_admins == 0:
+            return Response(status_code=303, headers={"Location": f"/admin/users/{user_id}?msg=last_admin"})
+
+    target.full_name = full_name
+    target.role = role
+    target.is_active = is_active
+    if new_password:
+        target.password_hash = hash_password(new_password)
+
+    log_action(
+        db, user, "update_user", target_type="user", target_id=target.id,
+        detail=f"role={role};active={is_active};password={'reset' if new_password else 'unchanged'}",
+    )
+    db.commit()
+    return Response(status_code=303, headers={"Location": f"/admin/users/{user_id}?msg=updated"})
+
+
 @router.post("/admin/users/{user_id}/toggle")
 def admin_toggle_user(request: Request, user_id: int, user: AdminUser, db: Session = Depends(get_db)):
     target = db.get(User, user_id)
@@ -301,12 +382,26 @@ def admin_audit(request: Request, user: AdminUser, db: Session = Depends(get_db)
 
 
 # --------------------------------------------------------------------- method
+def _read_artifact(name: str) -> dict | None:
+    path = Path(BASE_DIR) / "artifacts" / name
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 @router.get("/method")
 def method_page(request: Request, user: CurrentUser):
-    metrics_path = Path(BASE_DIR) / "artifacts" / "metrics.json"
-    metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.exists() else None
-    return render(request, "method.html", user=user, active="method", title="Phương pháp & giới hạn",
-                  metrics=metrics, model_version=MODEL_VERSION, llm_enabled=LLM_ENABLED)
+    return render(
+        request, "method.html", user=user, active="method", title="Phương pháp & giới hạn",
+        metrics=_read_artifact("metrics.json"),
+        uci=_read_artifact("uci_benchmark.json"),
+        model_version=MODEL_VERSION,
+        llm_enabled=LLM_ENABLED,
+        llm_provider=LLM_PROVIDER_LABEL,
+    )
 
 
 # --------------------------------------------------------------------- export

@@ -1,15 +1,18 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
 {% set parts = s.full_name.split() %}
 {% set maxc = (risk|map(attribute='c')|max) if risk else 1 %}
 {% set maxh = (history|map(attribute='score')|max) if history else 1 %}
+{% set pct = (score.score * 100)|round|int %}
 
-<div class="page-head spread">
+<div class="page-head">
   <div>
-    <h1>Hồ sơ cảnh báo</h1>
-    <p>Căn cứ ra quyết định cho cố vấn: vì sao sinh viên này được xếp vào nhóm nguy cơ, và nên làm gì trước.</p>
+    <div class="eyebrow">Hồ sơ cảnh báo</div>
+    <h1>Căn cứ ra quyết định</h1>
+    <p>Vì sao sinh viên này được xếp vào nhóm nguy cơ, dữ liệu nào đã được dùng, và nên làm gì trước.</p>
   </div>
-  <div class="tabs">
+  <div class="seg">
     {% for c in cutoffs %}
     <a href="/students/{{ s.id }}?cutoff={{ c }}" class="{{ 'active' if c == cutoff else '' }}">Tuần {{ c }}</a>
     {% endfor %}
@@ -17,43 +20,45 @@
 </div>
 
 {% if request.query_params.get('msg') == 'llm_ok' %}
-<div class="note ok mb-2">Đã tạo lời giải thích bằng AI và lưu lại cho lần chấm điểm này.</div>
+<div class="note ok mb-2">{{ icon('sparkles', 16) }}<span>Đã tạo lời giải thích bằng AI và lưu lại cho lần chấm điểm này.</span></div>
 {% elif request.query_params.get('msg') == 'llm_off' %}
-<div class="note warn mb-2">Chưa gọi được AI (chưa cấu hình API key hoặc lỗi mạng). Hệ thống dùng mẫu giải thích cố định — vẫn đầy đủ thông tin.</div>
+<div class="note warn mb-2">{{ icon('alert', 16) }}<span>Chưa gọi được AI (chưa cấu hình API key hoặc lỗi mạng). Hệ thống dùng mẫu giải thích cố định — vẫn đầy đủ thông tin.</span></div>
 {% endif %}
 
-<div class="grid grid-2-1">
-  <!-- ===================================================== cột trái -->
-  <div class="vstack" style="gap:16px">
-
-    <div class="card card-pad">
-      <div class="spread">
-        <div class="hstack" style="gap:14px; align-items:flex-start">
-          <div class="avatar" style="width:48px;height:48px;border-radius:12px;font-size:15px">
-            {{ (parts[-2][0] if parts|length > 1 else parts[0][0])|upper }}{{ parts[-1][0]|upper }}
-          </div>
-          <div>
-            <h1 style="font-size:20px">{{ s.full_name }}</h1>
-            <div class="small muted">{{ s.code }} · {{ s.cohort }} · {{ s.major }}</div>
-            <div class="tiny muted">Cố vấn phụ trách: {{ s.advisor.full_name if s.advisor else 'chưa phân công' }} · {{ s.email }}</div>
-          </div>
-        </div>
-        <div style="min-width:200px">
-          <div class="stat-label">Nguy cơ tới hết tuần {{ cutoff }}</div>
-          <div class="hstack" style="gap:9px; margin-top:2px">
-            <span style="font-size:30px;font-weight:700;letter-spacing:-.02em">{{ (score.score * 100)|round|int }}%</span>
-            <span class="badge badge-{{ score.band }}"><span class="dot"></span>{{ BAND_LABEL[score.band] }}</span>
-          </div>
-          <div class="meter meter-lg meter-{{ score.band }} mt-1"><i style="width: {{ (score.score * 100)|round|int }}%"></i></div>
-          <div class="tiny muted mt-1">Chấm lúc {{ score.created_at|date }} · mô hình {{ score.model_version }}</div>
+<div class="card card-pad mb-2">
+  <div class="spread">
+    <div class="hstack" style="gap:16px; align-items:flex-start">
+      <div class="avatar avatar-lg avatar-{{ score.band }}">{{ (parts[-2][0] if parts|length > 1 else parts[0][0])|upper }}{{ parts[-1][0]|upper }}</div>
+      <div>
+        <h1 style="font-size:22px">{{ s.full_name }}</h1>
+        <div class="small muted" style="margin-top:3px">{{ s.code }} · {{ s.cohort }} · {{ s.major }}</div>
+        <div class="tiny muted" style="margin-top:2px">Cố vấn phụ trách: {{ s.advisor.full_name if s.advisor else 'chưa phân công' }} · {{ s.email }}</div>
+        <div class="hstack" style="margin-top:10px">
+          <span class="chip">{{ icon('star', 13) }} GPA kỳ trước {{ '%.2f'|format(s.prev_gpa) }}/4</span>
+          <span class="chip">{{ icon('clock', 13) }} Chấm lúc {{ score.created_at|date }}</span>
         </div>
       </div>
     </div>
+    <div class="hstack" style="gap:16px">
+      <div class="ring ring-{{ score.band }}" style="--p: {{ pct }}">
+        <div class="ring-inner"><b>{{ pct }}%</b><span>{{ 'nguy cơ' }}</span></div>
+      </div>
+      <div>
+        <div class="stat-label small muted">Nguy cơ tới hết tuần {{ cutoff }}</div>
+        <div style="margin-top:6px"><span class="badge badge-{{ score.band }}"><span class="dot"></span>{{ BAND_LABEL[score.band] }}</span></div>
+        <div class="tiny muted mt-1">Mô hình {{ score.model_version }}<br>dữ liệu tới hết tuần {{ cutoff }}</div>
+      </div>
+    </div>
+  </div>
+</div>
 
-    <!-- ------------------------------------------------ yếu tố rủi ro -->
+<div class="grid grid-2-1">
+  <!-- ===================================================== cột trái -->
+  <div class="vstack" style="gap:18px">
+
     <div class="card">
       <div class="card-head">
-        <h2>Vì sao bị xếp vào nhóm này</h2>
+        <h2>{{ icon('target', 17) }} Vì sao bị xếp vào nhóm này</h2>
         <span class="tag">Dữ liệu tới tuần {{ cutoff }}</span>
       </div>
       <div class="card-body">
@@ -69,10 +74,10 @@
         {% endif %}
 
         {% if protect %}
-        <div class="mt-2">
-          <div class="stat-label mb-1">Điểm tích cực đang giữ sinh viên lại</div>
+        <div class="soft-panel mt-2">
+          <div class="section-label mb-1">Điểm tích cực đang giữ sinh viên lại</div>
           {% for d in protect %}
-          <div class="hstack small" style="gap:8px; padding:4px 0">
+          <div class="hstack small" style="gap:8px; padding:3px 0; flex-wrap:nowrap; align-items:flex-start">
             <span class="badge badge-low">+</span><span>{{ d.text }}</span>
           </div>
           {% endfor %}
@@ -84,10 +89,9 @@
       </div>
     </div>
 
-    <!-- ------------------------------------------------- giải thích -->
     <div class="card">
       <div class="card-head">
-        <h2>Giải thích cho cố vấn</h2>
+        <h2>{{ icon('sparkles', 17) }} Giải thích cho cố vấn</h2>
         {% if explanation_source == 'llm' %}
         <span class="badge badge-brand">AI tạo · đã kiểm tra định dạng</span>
         {% else %}
@@ -95,11 +99,11 @@
         {% endif %}
       </div>
       <div class="card-body">
-        <p style="white-space:pre-line; margin-bottom:12px">{{ explanation }}</p>
-        <div class="hstack">
+        <p class="quote">{{ explanation }}</p>
+        <div class="hstack mt-2">
           {% if llm_enabled %}
-          <form method="post" action="/students/{{ s.id }}/explain">
-            <button class="btn btn-sm" type="submit">Tạo lại bằng AI</button>
+          <form method="post" action="/students/{{ s.id }}/explain" style="margin:0">
+            <button class="btn btn-sm" type="submit">{{ icon('sparkles', 14) }} Tạo lại bằng AI</button>
           </form>
           {% else %}
           <span class="tiny muted">AI đang tắt (chưa cấu hình OPENAI_API_KEY) — hệ thống dùng mẫu giải thích cố định.</span>
@@ -111,28 +115,26 @@
       </div>
     </div>
 
-    <!-- ------------------------------------------------ gợi ý hành động -->
     <div class="card">
-      <div class="card-head"><h2>Gợi ý can thiệp</h2><span class="tag">Theo quy trình của trường</span></div>
+      <div class="card-head"><h2>{{ icon('check-circle', 17) }} Gợi ý can thiệp</h2><span class="tag">Theo quy trình của trường</span></div>
       <div class="card-body">
-        <div class="vstack" style="gap:12px">
+        <div class="vstack" style="gap:14px">
           {% for a in actions %}
           <div class="hstack" style="gap:12px; align-items:flex-start">
-            <span class="badge badge-brand" style="flex:0 0 auto">{{ loop.index }}</span>
+            <span class="badge badge-brand" style="flex:0 0 auto; min-width:24px; justify-content:center">{{ loop.index }}</span>
             <div>
               <div style="font-size:13.5px">{{ a.action }}</div>
-              <div class="tiny muted">Phụ trách: {{ a.owner }} · loại: {{ a.kind_label }}</div>
+              <div class="tiny muted" style="margin-top:2px">Phụ trách: {{ a.owner }} · loại: {{ a.kind_label }}</div>
             </div>
           </div>
           {% endfor %}
         </div>
-        <a class="btn btn-sm mt-2" href="#interventions">Ghi nhận can thiệp</a>
+        <a class="btn btn-sm mt-2" href="#interventions">Ghi nhận can thiệp {{ icon('arrow-right', 13) }}</a>
       </div>
     </div>
 
-    <!-- --------------------------------------------------- can thiệp -->
     <div class="card" id="interventions">
-      <div class="card-head"><h2>Can thiệp đã thực hiện</h2><span class="small muted">{{ interventions|length }} bản ghi</span></div>
+      <div class="card-head"><h2>{{ icon('clock', 17) }} Can thiệp đã thực hiện</h2><span class="hint">{{ interventions|length }} bản ghi</span></div>
       <div class="card-body">
         {% if interventions %}
         <div class="timeline">
@@ -176,23 +178,23 @@
             <label for="note">Ghi chú</label>
             <textarea class="input" id="note" name="note" rows="2" placeholder="Đã liên hệ qua điện thoại, sinh viên cho biết..."></textarea>
           </div>
-          <button class="btn btn-primary" type="submit">Ghi nhận can thiệp</button>
+          <button class="btn btn-primary" type="submit">{{ icon('plus', 15) }} Ghi nhận can thiệp</button>
         </form>
       </div>
     </div>
   </div>
 
   <!-- ===================================================== cột phải -->
-  <div class="vstack" style="gap:16px">
+  <div class="vstack" style="gap:18px">
 
     <div class="card">
-      <div class="card-head"><h2>Diễn biến điểm rủi ro</h2></div>
+      <div class="card-head"><h2>{{ icon('trend-up', 17) }} Diễn biến điểm rủi ro</h2></div>
       <div class="card-body">
         <div class="bars">
           {% for h in history %}
           <div class="bar-row">
             <span>Tuần {{ h.cutoff }}</span>
-            <div class="track"><i style="width: {{ (h.score / maxh * 100)|round|int }}%; background: linear-gradient(90deg,#fca5a5,#dc2626)"></i></div>
+            <div class="track"><i style="width: {{ (h.score / maxh * 100)|round|int }}%; background: linear-gradient(90deg, #ffb3b3, var(--high))"></i></div>
             <span class="num">{{ (h.score * 100)|round|int }}%</span>
           </div>
           {% endfor %}
@@ -204,7 +206,7 @@
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>Chỉ số học kỳ</h2></div>
+      <div class="card-head"><h2>{{ icon('file', 17) }} Chỉ số học kỳ</h2></div>
       <div class="card-body">
         <dl class="kv">
           <dt>GPA kỳ trước</dt><dd>{{ '%.2f'|format(s.prev_gpa) }}/4</dd>
@@ -220,7 +222,7 @@
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>Hoạt động LMS theo tuần</h2></div>
+      <div class="card-head"><h2>{{ icon('chart', 17) }} Hoạt động LMS theo tuần</h2></div>
       <div class="card-body">
         <div class="heat">
           {% set mx = (activity|map(attribute='logins')|max) or 1 %}
@@ -232,16 +234,16 @@
           </div>
           {% endfor %}
         </div>
-        <div class="hstack tiny muted mt-2" style="gap:12px">
-          <span class="hstack" style="gap:4px"><span class="dot" style="background:#6366f1"></span>tương tác cao</span>
-          <span class="hstack" style="gap:4px"><span class="dot" style="background:#c7d2fe"></span>thấp</span>
-          <span class="hstack" style="gap:4px"><span class="dot" style="background:#eef1f7"></span>không đăng nhập</span>
+        <div class="hstack tiny muted mt-2" style="gap:14px">
+          <span class="hstack" style="gap:5px"><span class="swatch" style="background:#6c63e8;width:8px;height:8px;border-radius:2px"></span>tương tác cao</span>
+          <span class="hstack" style="gap:5px"><span class="swatch" style="background:#d5d8ff;width:8px;height:8px;border-radius:2px"></span>thấp</span>
+          <span class="hstack" style="gap:5px"><span class="swatch" style="background:#edf0f7;width:8px;height:8px;border-radius:2px"></span>không đăng nhập</span>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>Môn đang học</h2></div>
+      <div class="card-head"><h2>{{ icon('book', 17) }} Môn đang học</h2></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>Môn</th><th>GK</th><th>CC</th></tr></thead>
@@ -252,7 +254,7 @@
                 <b style="font-weight:600">{{ e.course.code }}</b>
                 <div class="tiny muted">{{ e.course.name }}</div>
               </td>
-              <td class="mono small {{ 'right' if False }}" style="color: {{ 'var(--high)' if (e.midterm_score or 0) < 5 else 'inherit' }}">{{ '%.1f'|format(e.midterm_score or 0) }}</td>
+              <td class="mono small" style="color: {{ 'var(--high)' if (e.midterm_score or 0) < 5 else 'inherit' }}">{{ '%.1f'|format(e.midterm_score or 0) }}</td>
               <td class="mono small">{{ (e.attendance_rate * 100)|round|int }}%</td>
             </tr>
             {% endfor %}

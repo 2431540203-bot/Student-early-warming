@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
 
-<div class="page-head spread">
+<div class="page-head">
   <div>
-    <h1>Danh sách rủi ro</h1>
+    <div class="eyebrow">Danh sách rủi ro</div>
+    <h1>Sinh viên cần chú ý</h1>
     <p>Xếp hạng theo điểm rủi ro tại mốc tuần đã chọn. Mỗi tuần cố vấn chỉ nên xử lý nhóm đầu danh sách — đây là cách dùng đúng năng lực thực tế.</p>
   </div>
-  <div class="tabs">
+  <div class="seg">
     {% for c in cutoffs %}
     <a href="/students?cutoff={{ c }}{% if band %}&band={{ band }}{% endif %}{% if major %}&major={{ major|urlencode }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}"
        class="{{ 'active' if c == cutoff else '' }}">Tuần {{ c }}</a>
@@ -17,9 +19,12 @@
 <form class="card card-pad mb-2" method="get" action="/students">
   <input type="hidden" name="cutoff" value="{{ cutoff }}">
   <div class="filters">
-    <div class="field" style="flex:1 1 260px">
+    <div class="field" style="flex:1 1 240px">
       <label for="q">Tìm sinh viên</label>
-      <input class="input" id="q" name="q" value="{{ q }}" placeholder="Tên hoặc mã sinh viên">
+      <div class="search-box">
+        {{ icon('search') }}
+        <input class="input" id="q" name="q" value="{{ q }}" placeholder="Tên hoặc mã sinh viên">
+      </div>
     </div>
     <div class="field">
       <label for="band">Mức rủi ro</label>
@@ -39,25 +44,25 @@
         {% endfor %}
       </select>
     </div>
-    <button class="btn btn-primary" type="submit">Lọc</button>
+    <button class="btn btn-primary" type="submit">{{ icon('filter', 15) }} Lọc</button>
     <a class="btn" href="/students?cutoff={{ cutoff }}">Xoá lọc</a>
-    <a class="btn" href="/export/worklist.csv?cutoff={{ cutoff }}">Xuất CSV</a>
+    <a class="btn" href="/export/worklist.csv?cutoff={{ cutoff }}">{{ icon('download', 15) }} Xuất CSV</a>
   </div>
 </form>
 
 <div class="card">
   <div class="card-head">
-    <h2>{{ total }} sinh viên</h2>
-    <span class="small muted">Trang {{ page }}/{{ pages }} · điểm chấm tới hết tuần {{ cutoff }}</span>
+    <h2>{{ icon('users', 17) }} {{ total }} sinh viên</h2>
+    <span class="hint">Trang {{ page }}/{{ pages }} · điểm chấm tới hết tuần {{ cutoff }}</span>
   </div>
   <div class="table-wrap">
     <table class="data">
       <thead>
         <tr>
-          <th style="width:44px">#</th>
+          <th style="width:48px">#</th>
           <th>Sinh viên</th>
           <th>Ngành / Lớp</th>
-          <th style="width:170px">Điểm rủi ro</th>
+          <th style="width:176px">Điểm rủi ro</th>
           <th>Yếu tố đóng góp chính</th>
           <th>Can thiệp</th>
           <th></th>
@@ -65,18 +70,24 @@
       </thead>
       <tbody>
         {% for r in rows %}
+        {% set parts = r.student.full_name.split() %}
         <tr>
-          <td class="muted mono">#{{ (page - 1) * 25 + loop.index }}</td>
-          <td class="who-cell">
-            <b>{{ r.student.full_name }}</b>
-            <span>{{ r.student.code }}</span>
+          <td class="row-num">#{{ (page - 1) * 25 + loop.index }}</td>
+          <td>
+            <div class="who-cell">
+              <div class="avatar avatar-{{ r.score.band }}">{{ (parts[-2][0] if parts|length > 1 else parts[0][0])|upper }}{{ parts[-1][0]|upper }}</div>
+              <div>
+                <b>{{ r.student.full_name }}</b>
+                <span>{{ r.student.code }}</span>
+              </div>
+            </div>
           </td>
           <td class="small">
             {{ r.student.major }}<br><span class="muted">{{ r.student.cohort }}</span>
           </td>
           <td>
-            <div class="score-cell">
-              <div class="hstack" style="justify-content:space-between">
+            <div class="score">
+              <div class="score-top">
                 <span class="score-num">{{ (r.score.score * 100)|round|int }}%</span>
                 <span class="badge badge-{{ r.score.band }}">{{ BAND_LABEL[r.score.band] }}</span>
               </div>
@@ -85,8 +96,8 @@
           </td>
           <td class="small">
             {% for d in r.drivers[:2] %}
-            <div style="display:flex;gap:6px;align-items:flex-start">
-              <span class="muted">·</span><span>{{ d.text }}</span>
+            <div style="display:flex;gap:7px;align-items:flex-start">
+              <span class="dot" style="margin-top:6px;color:var(--muted-2)"></span><span>{{ d.text }}</span>
             </div>
             {% else %}
             <span class="muted">Chưa có yếu tố nổi bật</span>
@@ -101,7 +112,7 @@
             <span class="muted small">—</span>
             {% endif %}
           </td>
-          <td class="right"><a class="btn btn-sm" href="/students/{{ r.student.id }}?cutoff={{ cutoff }}">Xem hồ sơ</a></td>
+          <td class="right"><a class="btn btn-sm" href="/students/{{ r.student.id }}?cutoff={{ cutoff }}">Xem hồ sơ {{ icon('arrow-right', 13) }}</a></td>
         </tr>
         {% endfor %}
       </tbody>

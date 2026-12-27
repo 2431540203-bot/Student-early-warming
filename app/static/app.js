@@ -8,12 +8,21 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // Đóng sidebar trên mobile khi bấm ra ngoài
+  const sidebar = document.getElementById("sidebar");
+  const scrim = document.getElementById("scrim");
+  function closeSidebar() {
+    if (sidebar) sidebar.classList.remove("open");
+    if (scrim) scrim.classList.add("hide");
+  }
   document.addEventListener("click", function (e) {
-    const sidebar = document.getElementById("sidebar");
     if (!sidebar || !sidebar.classList.contains("open")) return;
     if (sidebar.contains(e.target)) return;
     if (e.target.closest(".nav-toggle")) return;
-    sidebar.classList.remove("open");
+    closeSidebar();
+  });
+  // Bấm ESC để đóng menu mobile
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeSidebar();
   });
 
   // Xác nhận trước khi đổi trạng thái tài khoản

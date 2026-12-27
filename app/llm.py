@@ -1,10 +1,15 @@
-"""Lớp LLM (tuỳ chọn).
+"""Lớp LLM (tuỳ chọn) — hỗ trợ OpenAI và Anthropic Claude.
 
 Guardrail:
 - Chỉ gửi SỐ LIỆU ĐÃ ẨN DANH: không tên, không mã SV, không email, không mã lớp.
 - Prompt hệ thống cấm khẳng định sinh viên "sẽ bỏ học", cấm đưa lời khuyên y tế/pháp lý.
 - Output bị kiểm tra độ dài; lỗi/timeout -> tự động rơi về template.
 - Kết quả được cache trong DB (bảng explanations) để không gọi lại.
+
+Cấu hình (chỉ cần 1 trong 2):
+  OPENAI_API_KEY=...            (tuỳ chọn OPENAI_MODEL, OPENAI_BASE_URL)
+  ANTHROPIC_API_KEY=...         (tuỳ chọn ANTHROPIC_MODEL, ANTHROPIC_BASE_URL)
+  LLM_PROVIDER=openai|anthropic (tuỳ chọn, khi đặt cả 2 key)
 """
 from __future__ import annotations
 
@@ -12,7 +17,18 @@ import logging
 
 import httpx
 
-from app.config import BAND_LABEL, LLM_ENABLED, LLM_TIMEOUT, OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL
+from app.config import (
+    ANTHROPIC_API_KEY,
+    ANTHROPIC_BASE_URL,
+    ANTHROPIC_MODEL,
+    BAND_LABEL,
+    LLM_ENABLED,
+    LLM_PROVIDER,
+    LLM_TIMEOUT,
+    OPENAI_API_KEY,
+    OPENAI_BASE_URL,
+    OPENAI_MODEL,
+)
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +57,63 @@ def _payload(score: float, band: str, cutoff: int, risk_drivers: list[dict], pro
     }
 
 
+def _user_message(score: float, band: str, cutoff: int, risk_drivers: list[dict], protect_drivers: list[dict]) -> str:
+    return f"Dữ liệu: {_payload(score, band, cutoff, risk_drivers, protect_drivers)}"
+
+
+def _clean(text: str | None) -> str | None:
+    text = (text or "").strip()
+    if not text or len(text) > 1600:
+        return None
+    return text
+
+
+def _generate_openai(prompt: str) -> str | None:
+    body = {
+        "model": OPENAI_MODEL,
+        "temperature": 0.2,
+        "max_tokens": 320,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    with httpx.Client(timeout=LLM_TIMEOUT) as client:
+        resp = client.post(
+            f"{OPENAI_BASE_URL.rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"},
+            json=body,
+        )
+    resp.raise_for_status()
+    data = resp.json()
+    return _clean(data["choices"][0]["message"]["content"])
+
+
+def _generate_anthropic(prompt: str) -> str | None:
+    body = {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 400,
+        "temperature": 0.2,
+        "system": SYSTEM_PROMPT,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    with httpx.Client(timeout=LLM_TIMEOUT) as client:
+        resp = client.post(
+            f"{ANTHROPIC_BASE_URL.rstrip('/')}/v1/messages",
+            headers={
+                "x-api-key": ANTHROPIC_API_KEY,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json=body,
+        )
+    resp.raise_for_status()
+    data = resp.json()
+    blocks = data.get("content") or []
+    text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+    return _clean(text)
+
+
 def generate(
     *, score: float, band: str, cutoff: int, risk_drivers: list[dict], protect_drivers: list[dict]
 ) -> tuple[str | None, str]:
@@ -48,28 +121,16 @@ def generate(
     if not LLM_ENABLED:
         return None, "none"
 
-    body = {
-        "model": OPENAI_MODEL,
-        "temperature": 0.2,
-        "max_tokens": 320,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Dữ liệu: {_payload(score, band, cutoff, risk_drivers, protect_drivers)}"},
-        ],
-    }
+    prompt = _user_message(score, band, cutoff, risk_drivers, protect_drivers)
     try:
-        with httpx.Client(timeout=LLM_TIMEOUT) as client:
-            resp = client.post(
-                f"{OPENAI_BASE_URL.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"},
-                json=body,
-            )
-        resp.raise_for_status()
-        text = (resp.json()["choices"][0]["message"]["content"] or "").strip()
+        if LLM_PROVIDER == "anthropic":
+            text = _generate_anthropic(prompt)
+        else:
+            text = _generate_openai(prompt)
     except Exception as exc:  # noqa: BLE001 - mọi lỗi mạng/parse đều fallback
-        log.warning("LLM call failed: %s", exc)
+        log.warning("LLM call failed (provider=%s): %s", LLM_PROVIDER, exc)
         return None, "none"
 
-    if not text or len(text) > 1600:
+    if text is None:
         return None, "none"
     return text, "llm"
