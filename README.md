@@ -2,6 +2,8 @@
 
 Sản phẩm web cho cố vấn học tập: phát hiện sớm sinh viên có nguy cơ sa sút/bỏ học từ **tuần 4**, giải thích **vì sao**, gợi ý **can thiệp gì**, và **theo dõi hiệu quả** sau can thiệp.
 
+> **🌐 Bản chạy trực tuyến:** https://early-warning-7s4b.onrender.com
+>
 > Đề bài: AI20K-004 — AI Dự Báo & Cảnh Báo Sớm Sinh Viên Có Nguy Cơ Bỏ Học.
 > Dữ liệu vận hành trong repo là **dữ liệu mô phỏng** (không phải sinh viên thật); mô hình được **kiểm chứng thêm trên bộ dữ liệu thật UCI** (4.424 sinh viên).
 
@@ -12,7 +14,7 @@ Sản phẩm web cho cố vấn học tập: phát hiện sớm sinh viên có n
 | Yêu cầu | Trạng thái | Bằng chứng |
 |---|---|---|
 | Sản phẩm web/app hoàn chỉnh | ✅ | FastAPI + Jinja2, 10 màn hình, không phải notebook/CLI |
-| Deployed online, có URL | ⏳ **còn bước bấm deploy** | Đã có `Dockerfile`, `render.yaml`, `scripts/bootstrap.py`; đã test khởi động trên DB trống. Cần Render để lấy URL. |
+| Deployed online, có URL | ✅ | https://early-warning-7s4b.onrender.com (Render free, đã test live 23 mục: đăng nhập, RBAC, hồ sơ, UCI, quản trị user, CSV) |
 | Đăng nhập & phân quyền cơ bản | ✅ | Session cookie httpOnly, PBKDF2-SHA256, 3 vai trò, **phân quyền ở tầng SQL** |
 | Quản lý user | ✅ | Tạo, sửa họ tên/vai trò, **đặt lại mật khẩu**, khoá/mở khoá, chặn tự hạ quyền & chặn xoá admin cuối |
 | Giao diện UI/UX hoàn chỉnh | ✅ | Design system v2, icon SVG inline, responsive, tiếng Việt |
