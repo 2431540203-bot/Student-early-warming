@@ -19,7 +19,7 @@ Sản phẩm web cho cố vấn học tập: phát hiện sớm sinh viên có n
 | Quản lý user | ✅ | Tạo, sửa họ tên/vai trò, **đặt lại mật khẩu**, khoá/mở khoá, chặn tự hạ quyền & chặn xoá admin cuối |
 | Giao diện UI/UX hoàn chỉnh | ✅ | Design system v2, icon SVG inline, responsive, tiếng Việt |
 | ML dự báo rủi ro | ✅ | Logistic Regression + Gradient Boosting, 3 mốc tuần, chấm điểm theo lô |
-| LLM (OpenAI/Claude) | ✅ code sẵn sàng | Hỗ trợ **cả OpenAI và Anthropic Claude**; chỉ cần đặt API key, không có thì tự dùng mẫu cố định |
+| LLM (OpenAI/Claude) | ✅ code sẵn sàng | Hỗ trợ **OpenAI, Anthropic Claude và Google Gemini** (Gemini có gói miễn phí); chỉ cần đặt API key, không có thì tự dùng mẫu cố định |
 | Giải thích yếu tố rủi ro | ✅ | Đóng góp từng đặc trưng (log-odds) → câu tiếng Việt |
 | Gợi ý hướng can thiệp | ✅ | Playbook của trường (cố vấn, học tập, tài chính, kế hoạch) + LLM diễn đạt |
 | Theo dõi hiệu quả can thiệp | ✅ | So sánh nhóm can thiệp vs nhóm so sánh, có cảnh báo nhân quả |
@@ -127,7 +127,7 @@ Bộ UCI **không có log LMS theo tuần và không có dữ liệu can thiệp
 - Chia train/test theo sinh viên.
 - Mỗi lần chấm lưu `model_version`, `cutoff_week`, `drivers` → tái lập được.
 
-## 7. Bật LLM (OpenAI hoặc Claude)
+## 7. Bật LLM (OpenAI, Claude hoặc Gemini)
 
 Chỉ cần đặt **một** key; app tự đọc `.env` (đã có `python-dotenv`):
 
@@ -139,6 +139,10 @@ $env:OPENAI_MODEL  = "gpt-4o-mini"
 # hoặc Anthropic Claude
 $env:ANTHROPIC_API_KEY = "sk-ant-..."
 $env:ANTHROPIC_MODEL   = "claude-3-5-haiku-latest"
+
+# hoặc Google Gemini (miễn phí, lấy key tại https://aistudio.google.com/apikey)
+$env:GEMINI_API_KEY = "AIza..."
+$env:GEMINI_MODEL   = "gemini-2.5-flash"
 
 python -m uvicorn app.main:app --reload --port 8000
 ```
@@ -164,7 +168,7 @@ Hoặc copy `.env.example` thành `.env` rồi điền. Sau đó vào hồ sơ s
 
 1. Đẩy code lên GitHub (repo đã có sẵn: `Student-early-warming`).
 2. Render → New → **Blueprint** → chọn repo (đã có `render.yaml`).
-3. Trong Environment: nhập `OPENAI_API_KEY` **hoặc** `ANTHROPIC_API_KEY` (có thể bỏ trống cả hai).
+3. Trong Environment: nhập `OPENAI_API_KEY` **hoặc** `ANTHROPIC_API_KEY` **hoặc** `GEMINI_API_KEY` (có thể bỏ trống cả ba).
    `SECRET_KEY` được tự sinh; `COOKIE_SECURE=1` đã cấu hình sẵn trong blueprint.
 4. `scripts/bootstrap.py` tự seed + train khi container khởi động (đã kiểm tra trên DB trống).
 5. Lấy URL dạng `https://<tên>.onrender.com` → dán vào README và nộp.

@@ -178,7 +178,7 @@ python scripts/smoke.py      # 24 kiểm tra end-to-end (cần server đang ch�
 
 Mặc định app dùng **mẫu giải thích cố định** — chạy được 100% offline.
 
-App hỗ trợ **cả OpenAI và Anthropic Claude**; chỉ cần đặt **một** key. App tự đọc file `.env` (đã có `python-dotenv` trong requirements), hoặc set biến môi trường trong terminal:
+App hỗ trợ **OpenAI, Anthropic Claude và Google Gemini**; chỉ cần đặt **một** key. App tự đọc file `.env` (đã có `python-dotenv` trong requirements), hoặc set biến môi trường trong terminal:
 
 ```powershell
 # OpenAI
@@ -188,6 +188,10 @@ $env:OPENAI_MODEL  = "gpt-4o-mini"
 # hoặc Claude
 $env:ANTHROPIC_API_KEY = "sk-ant-..."
 $env:ANTHROPIC_MODEL   = "claude-3-5-haiku-latest"
+
+# hoặc Google Gemini (miễn phí: https://aistudio.google.com/apikey)
+$env:GEMINI_API_KEY = "AIza..."
+$env:GEMINI_MODEL   = "gemini-2.5-flash"
 ```
 
 Hoặc tạo file `.env` (copy từ `.env.example`) rồi điền key.
@@ -242,7 +246,7 @@ git push -u origin main
 
 Sau đó: **render.com** → New → **Blueprint** → chọn repo → Render đọc `render.yaml` → Deploy.
 
-- Nhập `OPENAI_API_KEY` hoặc `ANTHROPIC_API_KEY` (có thể để trống cả hai). `SECRET_KEY` tự sinh, `COOKIE_SECURE=1` đã có trong blueprint.
+- Nhập `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` hoặc `GEMINI_API_KEY` (có thể để trống cả ba). `SECRET_KEY` tự sinh, `COOKIE_SECURE=1` đã có trong blueprint.
 - Lần đầu khởi động sẽ tự chạy seed + train (~30–60 giây), sau đó mở URL là dùng được.
 - Free tier sẽ "ngủ" sau 15 phút không truy cập → lần mở đầu chậm ~30 giây. Nói trước với giám khảo, hoặc mở link trước 5 phút.
 

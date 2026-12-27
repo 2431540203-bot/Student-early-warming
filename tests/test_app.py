@@ -113,6 +113,15 @@ def test_method_shows_uci_benchmark(client):
         assert "Kiểm chứng trên dữ liệu thật" in r.text
 
 
+def test_llm_fallback_without_keys(client):
+    """Không cấu hình key nào -> generate trả (None, 'none') để dùng mẫu cố định."""
+    from app import llm
+
+    text, source = llm.generate(score=0.8, band="high", cutoff=8, risk_drivers=[], protect_drivers=[])
+    assert text is None
+    assert source == "none"
+
+
 # ------------------------------------------------------------ quản lý user
 def test_user_edit_role_and_password(client, data):
     login(client, "admin@test.vn")

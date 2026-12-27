@@ -1,4 +1,4 @@
-"""Lớp LLM (tuỳ chọn) — hỗ trợ OpenAI và Anthropic Claude.
+"""Lớp LLM (tuỳ chọn) — hỗ trợ OpenAI, Anthropic Claude và Google Gemini.
 
 Guardrail:
 - Chỉ gửi SỐ LIỆU ĐÃ ẨN DANH: không tên, không mã SV, không email, không mã lớp.
@@ -6,10 +6,11 @@ Guardrail:
 - Output bị kiểm tra độ dài; lỗi/timeout -> tự động rơi về template.
 - Kết quả được cache trong DB (bảng explanations) để không gọi lại.
 
-Cấu hình (chỉ cần 1 trong 2):
+Cấu hình (chỉ cần 1 trong 3):
   OPENAI_API_KEY=...            (tuỳ chọn OPENAI_MODEL, OPENAI_BASE_URL)
   ANTHROPIC_API_KEY=...         (tuỳ chọn ANTHROPIC_MODEL, ANTHROPIC_BASE_URL)
-  LLM_PROVIDER=openai|anthropic (tuỳ chọn, khi đặt cả 2 key)
+  GEMINI_API_KEY=...            (tuỳ chọn GEMINI_MODEL, GEMINI_BASE_URL) — có gói miễn phí
+  LLM_PROVIDER=openai|anthropic|gemini (tuỳ chọn, khi đặt nhiều key)
 """
 from __future__ import annotations
 
@@ -22,6 +23,9 @@ from app.config import (
     ANTHROPIC_BASE_URL,
     ANTHROPIC_MODEL,
     BAND_LABEL,
+    GEMINI_API_KEY,
+    GEMINI_BASE_URL,
+    GEMINI_MODEL,
     LLM_ENABLED,
     LLM_PROVIDER,
     LLM_TIMEOUT,
@@ -114,6 +118,26 @@ def _generate_anthropic(prompt: str) -> str | None:
     return _clean(text)
 
 
+def _generate_gemini(prompt: str) -> str | None:
+    body = {
+        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400},
+    }
+    with httpx.Client(timeout=LLM_TIMEOUT) as client:
+        resp = client.post(
+            f"{GEMINI_BASE_URL.rstrip('/')}/v1beta/models/{GEMINI_MODEL}:generateContent",
+            headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+            json=body,
+        )
+    resp.raise_for_status()
+    data = resp.json()
+    candidates = data.get("candidates") or []
+    parts = (candidates[0].get("content", {}).get("parts") if candidates else []) or []
+    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    return _clean(text)
+
+
 def generate(
     *, score: float, band: str, cutoff: int, risk_drivers: list[dict], protect_drivers: list[dict]
 ) -> tuple[str | None, str]:
@@ -125,6 +149,8 @@ def generate(
     try:
         if LLM_PROVIDER == "anthropic":
             text = _generate_anthropic(prompt)
+        elif LLM_PROVIDER == "gemini":
+            text = _generate_gemini(prompt)
         else:
             text = _generate_openai(prompt)
     except Exception as exc:  # noqa: BLE001 - mọi lỗi mạng/parse đều fallback

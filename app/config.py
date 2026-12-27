@@ -77,21 +77,31 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
 ANTHROPIC_BASE_URL = os.getenv("ANTHROPIC_BASE_URL", "https://api.anthropic.com").strip()
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-5-haiku-latest").strip()
 
-# ai_provider: 'openai' | 'anthropic' | 'none'  (ưu tiên biến môi trường LLM_PROVIDER nếu đặt)
+# Google Gemini (có gói miễn phí, chỉ cần tài khoản Google — ai.studio/apikey)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_BASE_URL = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+
+# ai_provider: 'openai' | 'anthropic' | 'gemini' | 'none'  (ưu tiên biến môi trường LLM_PROVIDER nếu đặt)
 _forced = os.getenv("LLM_PROVIDER", "").strip().lower()
-if _forced in {"openai", "anthropic"}:
+if _forced in {"openai", "anthropic", "gemini"}:
     LLM_PROVIDER = _forced
-elif ANTHROPIC_API_KEY and not OPENAI_API_KEY:
-    LLM_PROVIDER = "anthropic"
 elif OPENAI_API_KEY:
     LLM_PROVIDER = "openai"
 elif ANTHROPIC_API_KEY:
     LLM_PROVIDER = "anthropic"
+elif GEMINI_API_KEY:
+    LLM_PROVIDER = "gemini"
 else:
     LLM_PROVIDER = "none"
 
 LLM_ENABLED = LLM_PROVIDER != "none"
-LLM_PROVIDER_LABEL = {"openai": "OpenAI", "anthropic": "Anthropic Claude", "none": "chưa cấu hình"}[LLM_PROVIDER]
+LLM_PROVIDER_LABEL = {
+    "openai": "OpenAI",
+    "anthropic": "Anthropic Claude",
+    "gemini": "Google Gemini",
+    "none": "chưa cấu hình",
+}[LLM_PROVIDER]
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "20"))
 
 MODEL_VERSION = os.getenv("MODEL_VERSION", "v1")

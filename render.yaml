@@ -18,7 +18,7 @@ services:
         value: HK1-2025
       - key: COOKIE_SECURE
         value: "1"
-      # Chỉ cần nhập MỘT trong hai key LLM; để trống vẫn chạy (dùng mẫu giải thích cố định)
+      # Chỉ cần nhập MỘT trong ba key LLM; để trống vẫn chạy (dùng mẫu giải thích cố định)
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
@@ -27,3 +27,7 @@ services:
         sync: false
       - key: ANTHROPIC_MODEL
         value: claude-3-5-haiku-latest
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
